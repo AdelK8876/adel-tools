@@ -599,126 +599,82 @@ Best regards`; }
 
   'schedule-change': {
     title: 'Involuntary Schedule Change',
-    desc: 'Airline-initiated change or cancellation · Warm / Direct / Formal',
+    desc: 'Airline-initiated time or flight change · original vs new schedule · customer options',
     icon: '🔔',
     iconBg: '#ede9fe',
-    hasSub: true,
-    subs: ['Warm & Reassuring', 'Clear & Direct', 'Formal & Professional'],
     fields: [
-      {id:'ref',      label:'Booking Reference', ph:'WF5V3F4JE7J26', req:true},
-      {id:'route',    label:'Route (Origin → Destination)', ph:'Cairo → Dubai', req:false},
-      {id:'orig_dt',  label:'Original Date & Time', ph:'10 Jan 2025 · 08:00', req:true},
-      {id:'new_dt',   label:"New Date & Time (or 'Cancelled')", ph:'10 Jan 2025 · 14:30', req:true},
+      {id:'name',      label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',       label:'Booking Reference', ph:'WF5V3F4JE7J26', req:true},
+      {id:'airline',   label:'Airline', ph:'EgyptAir', req:true},
+      {id:'route',     label:'Route', ph:'Cairo (CAI) → Beirut (BEY)', req:true},
+      {id:'orig_fn',   label:'Original Flight Number', ph:'MS709', req:true},
+      {id:'orig_dt',   label:'Original Departure', ph:'Thu, 10 Dec 2026 · 07:45', req:true},
+      {id:'new_fn',    label:'New Flight Number (optional)', ph:'MS711', req:false, hint:'Leave blank if the flight number did not change'},
+      {id:'new_dt',    label:'New Departure', ph:'Thu, 10 Dec 2026 · 17:30', req:true},
+      {id:'new_arr',   label:'New Arrival (optional)', ph:'Thu, 10 Dec 2026 · 19:00', req:false},
+      {id:'deadline',  label:'Reply By (optional)', ph:'Tue, 8 Dec 2026 · 18:00 (Cairo time)', req:false, hint:'Leave blank if there is no deadline'},
     ],
-    en(v, sub){
-      if (sub === 0) return `Dear Valued Customer,
+    en(v){
+      const has = x => !x.startsWith('[');
+      const greet = has(v.name) ? `Dear ${v.name},` : 'Dear Valued Customer,';
+      const newFn = has(v.new_fn) ? v.new_fn : v.orig_fn;
+      return `Subject: Flight Schedule Change – Booking Ref: ${v.ref}
 
-We hope this message finds you well.
+${greet}
 
-We're reaching out to let you know that your airline has made an involuntary change to your flight schedule. This change was initiated directly by the airline and is outside of our control.
+We hope you are doing well.
 
-✈️ Booking Reference : ${v.ref}${v.route ? '\n📍 Route              : ' + v.route : ''}
-📅 Original Flight    : ${v.orig_dt}
-🔄 Updated Flight     : ${v.new_dt}
+We would like to inform you that ${v.airline} has changed the schedule of your flight. This change was made by the airline and not by us.
 
-We completely understand this may affect your travel plans, and we're here to help you through the next steps.
+Booking Reference : ${v.ref}
+Route             : ${v.route}
 
-Please don't hesitate to reach out to our support team — we're available to assist you right away.
+Original schedule
+• Flight    : ${v.orig_fn}
+• Departure : ${v.orig_dt}
 
-Our team will do their best to find the most suitable solution for you as quickly as possible.
-Thank you for your patience.
+New schedule
+• Flight    : ${newFn}
+• Departure : ${v.new_dt}${has(v.new_arr) ? '\n• Arrival   : ' + v.new_arr : ''}
 
-We remain at your service and look forward to assisting you.`;
-
-      if (sub === 1) return `Dear Valued Customer,
-
-We're writing to inform you of an important update regarding your upcoming flight.
-Your airline has issued an involuntary schedule change on your booking. Please review the details below:
-
-─────────────────────────────────
-🔖 Booking Reference : ${v.ref}${v.route ? '\n📍 Route              : ' + v.route : ''}
-📅 Original Departure : ${v.orig_dt}
-🔄 New Departure      : ${v.new_dt}
-─────────────────────────────────
-
-To confirm your acceptance, request a rebooking, or discuss your options — please contact us directly.
-
-Please contact us at your earliest convenience so we can secure the best available option for you.
-
-We remain at your service and look forward to assisting you.`;
-
-      return `Dear Valued Customer,
-
-We are writing to formally notify you that the airline operating your flight has applied an involuntary schedule change to your reservation. This amendment was made at the airline's discretion and was not initiated by us.
-
-Booking Details:
-──────────────────────────────────
-Booking Reference : ${v.ref}${v.route ? '\nAffected Route    : ' + v.route : ''}
-Original Schedule : ${v.orig_dt}
-Revised Schedule  : ${v.new_dt}
-──────────────────────────────────
-
-We remain committed to supporting you throughout this process. Our customer support team is readily available to discuss your available options, including rebooking or any applicable entitlements.
-
-Please contact us at your earliest convenience.
-
-We apologize for any inconvenience this may cause and appreciate your understanding.
+Please review the new schedule and let us know which option you prefer:
+1. Accept the new schedule: simply reply to confirm, and your booking will stay as updated.
+2. Change to another flight: we will check the alternative flights the airline can offer you.
+3. Cancel and request a refund: if the new schedule does not suit you, we will check your refund eligibility with the airline.
+${has(v.deadline) ? `\nKindly reply by ${v.deadline}, so we can secure your preferred option with the airline.\n` : ''}
+We apologize for any inconvenience this may cause and thank you for your understanding.
 
 We remain at your service and look forward to assisting you.`;
     },
-    ar(v, sub){
-      if (sub === 0) return `عزيزي العميل،
+    ar(v){
+      const has = x => !x.startsWith('[');
+      const greet = has(v.name) ? `عزيزي/عزيزتي ${v.name}،` : 'عزيزي العميل،';
+      const newFn = has(v.new_fn) ? v.new_fn : v.orig_fn;
+      return `الموضوع: تغيير في جدول الرحلة – رقم الحجز: ${v.ref}
+
+${greet}
 
 نأمل أن تكون بخير.
 
-نتواصل معك لإعلامك بأن شركة الطيران قامت بتغيير غير طوعي في جدول رحلتك. هذا التغيير صادر مباشرةً من شركة الطيران وخارج عن إرادتنا.
+نود إعلامك بأن شركة ${v.airline} قامت بتغيير موعد رحلتك. هذا التغيير صادر من شركة الطيران وليس من جهتنا.
 
-✈️ رقم الحجز      : ${v.ref}${v.route ? '\n📍 المسار           : ' + v.route : ''}
-📅 الرحلة الأصلية  : ${v.orig_dt}
-🔄 الرحلة المحدّثة : ${v.new_dt}
+رقم الحجز : ${v.ref}
+المسار    : ${v.route}
 
-ندرك تمامًا أن هذا قد يؤثر على خططك، ونحن هنا لمساعدتك في اتخاذ الخطوات التالية.
+الموعد الأصلي
+• رقم الرحلة : ${v.orig_fn}
+• المغادرة   : ${v.orig_dt}
 
-لا تتردد في التواصل مع فريق الدعم لدينا.
+الموعد الجديد
+• رقم الرحلة : ${newFn}
+• المغادرة   : ${v.new_dt}${has(v.new_arr) ? '\n• الوصول     : ' + v.new_arr : ''}
 
-سيبذل فريقنا قصارى جهده لإيجاد الحل الأنسب لك في أقرب وقت.
-شكرًا لصبرك.
-
-نحن في خدمتكم دائمًا.`;
-
-      if (sub === 1) return `عزيزي العميل،
-
-نكتب إليك لإطلاعك على تحديث مهم بشأن رحلتك القادمة.
-أصدرت شركة الطيران تغييرًا غير طوعي في جدول حجزك. يرجى مراجعة التفاصيل أدناه:
-
-──────────────────────────────
-🔖 رقم الحجز      : ${v.ref}${v.route ? '\n📍 المسار           : ' + v.route : ''}
-📅 الموعد الأصلي  : ${v.orig_dt}
-🔄 الموعد الجديد  : ${v.new_dt}
-──────────────────────────────
-
-لتأكيد موافقتك أو طلب إعادة الحجز أو مناقشة خياراتك، يرجى التواصل معنا مباشرةً.
-
-يرجى التواصل معنا في أقرب وقت ممكن لنتمكن من تأمين أفضل خيار متاح لك.
-
-نحن في خدمتكم دائمًا.`;
-
-      return `عزيزي العميل،
-
-نكتب إليك لإعلامك رسميًا بأن شركة الطيران المشغّلة لرحلتك قد أجرت تغييرًا غير طوعي على حجزك. وقد جاء هذا التعديل وفقًا لتقدير شركة الطيران ولم يصدر عنا.
-
-تفاصيل الحجز:
-──────────────────────────────
-رقم الحجز       : ${v.ref}${v.route ? '\nالمسار المتأثر  : ' + v.route : ''}
-الجدول الأصلي  : ${v.orig_dt}
-الجدول المعدّل : ${v.new_dt}
-──────────────────────────────
-
-نظل ملتزمين بدعمك طوال هذه العملية. فريق خدمة العملاء لدينا متاح للتباحث معك بشأن الخيارات المتاحة، بما في ذلك إعادة الحجز أو أي استحقاقات معمول بها.
-
-يرجى التواصل معنا في أقرب وقت ممكن.
-
-نعتذر عن أي إزعاج قد يسببه هذا الأمر ونقدّر تفهمكم.
+يرجى مراجعة الموعد الجديد وإبلاغنا بالخيار الذي تفضّله:
+1. قبول الموعد الجديد: يكفي الرد علينا بالتأكيد، وسيبقى حجزك على الموعد المحدّث.
+2. التغيير إلى رحلة أخرى: سنتحقق من الرحلات البديلة التي تتيحها شركة الطيران.
+3. الإلغاء وطلب استرداد المبلغ: إذا كان الموعد الجديد لا يناسبك، سنتحقق من أحقيتك في الاسترداد لدى شركة الطيران.
+${has(v.deadline) ? `\nيرجى الرد قبل ${v.deadline}، حتى نتمكن من تأمين الخيار الذي تفضّله لدى شركة الطيران.\n` : ''}
+نعتذر عن أي إزعاج قد يسببه ذلك، ونشكرك على تفهّمك.
 
 نحن في خدمتكم دائمًا.`;
     }
