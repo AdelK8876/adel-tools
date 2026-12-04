@@ -125,7 +125,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-icon" style="background:#fef3c7">✈️</div>
       <div class="nb-text">
         <div class="nb-title">Booking Failed — One Way</div>
-        <div class="nb-sub">Normal Payment</div>
+        <div class="nb-sub">Automatic refund</div>
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
@@ -134,7 +134,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-icon" style="background:#dbeafe">🔀</div>
       <div class="nb-text">
         <div class="nb-title">Booking Failed — SOOW</div>
-        <div class="nb-sub">Normal Payment</div>
+        <div class="nb-sub">One direction failed</div>
         <span class="nb-badge">DEP + RET · EN + AR</span>
       </div>
     </div>
@@ -153,7 +153,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-icon" style="background:#dcfce7">🧳</div>
       <div class="nb-text">
         <div class="nb-title">Extra Baggage Failed</div>
-        <div class="nb-sub">Normal Payment</div>
+        <div class="nb-sub">Baggage refund</div>
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
@@ -162,7 +162,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-icon" style="background:#e0f2fe">🔗</div>
       <div class="nb-text">
         <div class="nb-title">Payment Link</div>
-        <div class="nb-sub">English &amp; Arabic</div>
+        <div class="nb-sub">Secure link with validity time</div>
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
@@ -182,7 +182,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-icon" style="background:#dcfce7">✅</div>
       <div class="nb-text">
         <div class="nb-title">Booking Confirmed</div>
-        <div class="nb-sub">Send confirmation with PNR & ticket</div>
+        <div class="nb-sub">PNR, flight & tickets</div>
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
@@ -197,12 +197,12 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       </div>
     </div>
 
-    <div class="nav-section">Aggregator Emails</div>
+    <div class="nav-section">Supplier Emails</div>
     <div class="nav-btn" onclick="showTemplate('aggregator-pending')" id="nav-aggregator-pending">
       <div class="nb-icon" style="background:#fef9c3">⏳</div>
       <div class="nb-text">
-        <div class="nb-title">Case Pending Issuance</div>
-        <div class="nb-sub">Bingtrip · Over 2 Hours</div>
+        <div class="nb-title">Pending Issuance Follow-Up</div>
+        <div class="nb-sub">Email to supplier</div>
         <span class="nb-badge">EN Only</span>
       </div>
     </div>
@@ -212,8 +212,8 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-icon" style="background:#ede9fe">🔔</div>
       <div class="nb-text">
         <div class="nb-title">Involuntary Schedule Change</div>
-        <div class="nb-sub">Airline Change or Cancellation</div>
-        <span class="nb-badge">Warm · Direct · Formal · EN + AR</span>
+        <div class="nb-sub">Airline changed the flight time</div>
+        <span class="nb-badge">EN + AR</span>
       </div>
     </div>
   </nav>
@@ -244,357 +244,383 @@ const TEMPLATES = {
 
   'ow-normal': {
     title: 'Booking Failed — One Way',
-    desc: 'Normal Payment · Automatic Refund',
+    desc: 'Booking could not be confirmed · automatic refund',
     icon: '✈️',
     iconBg: '#fef3c7',
     fields: [
+      {id:'name',   label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',    label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'route',  label:'Flight / Route (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026', req:false},
       {id:'amount', label:'Refund Amount', type:'currency', req:true},
+      {id:'days',   label:'Refund Time (optional)', ph:'7–10 business days', req:false, hint:'Leave blank to skip this line'},
     ],
-    en(v){ return `Dear Valued Customer,
+    en(v){ const has=x=>!x.startsWith('[');
+      return `Subject: Your Booking Could Not Be Confirmed – Ref: ${v.ref}
+
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
 We're sorry to inform you that your booking could not be confirmed. Please accept our sincere apologies for any inconvenience this may have caused.
 
-Rest assured, any amount debited from your account will be refunded automatically to your original payment method, with no action required on your part.
+Booking Reference : ${v.ref}${has(v.route)?'\nFlight            : '+v.route:''}
+Refund Amount     : ${v.amount}
 
-Refunded amount: ${v.amount}
+Rest assured, the amount will be refunded automatically to your original payment method, with no action needed on your part.${has(v.days)?`\nDepending on your bank, it may take ${v.days} for the amount to appear in your account.`:''}
 
-Should you have any questions in the meantime, please don't hesitate to reach out — we're happy to help.
+If you would like to make a new booking or have any questions, please don't hesitate to reach out. We're happy to help.
 
-Warm regards,`; },
-    ar(v){ return `عزيزي العميل الكريم،
+We remain at your service and look forward to assisting you.`; },
+    ar(v){ const has=x=>!x.startsWith('[');
+      return `الموضوع: تعذّر تأكيد حجزك – رقم الحجز: ${v.ref}
 
-يؤسفنا إبلاغكم بتعذر تأكيد حجزكم، ونعتذر بصدق عن أي إزعاج قد يكون هذا الأمر قد سببه لكم.
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل الكريم،'}
 
-نود طمأنتكم بأن أي مبلغ تم خصمه من حسابكم سيُرد تلقائيًا إلى وسيلة الدفع الأصلية، دون الحاجة لأي إجراء من جانبكم.
+يؤسفنا إبلاغك بتعذّر تأكيد حجزك، ونعتذر بصدق عن أي إزعاج قد يكون سبّبه ذلك.
 
-المبلغ المسترد: ${v.amount_ar}
+رقم الحجز      : ${v.ref}${has(v.route)?'\nالرحلة          : '+v.route:''}
+المبلغ المسترد : ${v.amount_ar}
 
-وفي حال وجود أي استفسار، يسعدنا تواصلكم معنا في أي وقت.
+نطمئنك بأن المبلغ سيُرد تلقائيًا إلى وسيلة الدفع الأصلية، دون الحاجة لأي إجراء من جانبك.${has(v.days)?`\nوحسب إجراءات البنك، قد يستغرق ظهور المبلغ في حسابك ${v.days}.`:''}
 
-مع خالص التقدير،`; }
+إذا رغبت في إجراء حجز جديد أو كان لديك أي استفسار، فلا تتردد في التواصل معنا، ويسعدنا مساعدتك.
+
+نحن في خدمتكم دائمًا.`; }
   },
 
   'soow-normal': {
     title: 'Booking Failed — SOOW',
-    desc: 'Normal Payment · Departure or Return leg failed',
+    desc: 'Split one way · one direction failed, the other confirmed · automatic refund',
     icon: '🔀',
     iconBg: '#dbeafe',
     hasSub: true,
-    subs: ['Departure Booking Failed', 'Return Booking Failed'],
+    subs: ['Departure Failed', 'Return Failed'],
     fields: [
-      {id:'amount', label:'Refund Amount', type:'currency', req:true},
+      {id:'name',      label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',       label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'failed',    label:'Failed Flight (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026', req:false},
+      {id:'confirmed', label:'Confirmed Flight (optional)', ph:'ME304 · Beirut → Cairo · 20 Dec 2026', req:false},
+      {id:'pnr',       label:'Airline PNR of Confirmed Flight (optional)', ph:'DH3XJR', req:false},
+      {id:'amount',    label:'Refund Amount', type:'currency', req:true},
+      {id:'days',      label:'Refund Time (optional)', ph:'7–10 business days', req:false},
     ],
-    en(v, sub){ 
-      const isDep = sub === 0;
-      return `Dear Valued Customer,
+    en(v, sub){ const has=x=>!x.startsWith('[');const dep=sub!==1;
+      const F=dep?'departure':'return',C=dep?'return':'departure';
+      return `Subject: Update on Your Booking – Ref: ${v.ref}
 
-We regret to inform you that we were unable to successfully confirm your ${isDep ? 'Departure' : 'Return'} Booking.
-However, the ${isDep ? 'Return' : 'Departure'} Booking is already confirmed.
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
-Please accept our sincere apologies for any inconvenience this may have caused.
-Kindly note that if any amount has been debited from your account, it will be automatically refunded.
+We regret to inform you that we were unable to confirm your ${F} flight. Your ${C} flight, however, is confirmed.
 
-The refunded amount is ${v.amount}.
+Booking Reference : ${v.ref}
 
-Depending on your bank's processing time, it may take approximately 7–10 business days for the amount to reflect in your account.
-Should you require any further assistance or wish to proceed with an alternative booking, please don't hesitate to reach out.
+✖ ${F[0].toUpperCase()+F.slice(1)} flight (not confirmed)${has(v.failed)?'\n   '+v.failed:''}
+✔ ${C[0].toUpperCase()+C.slice(1)} flight (confirmed)${has(v.confirmed)?'\n   '+v.confirmed:''}${has(v.pnr)?'\n   Airline PNR: '+v.pnr:''}
+
+The amount for the ${F} flight, ${v.amount}, will be refunded automatically to your original payment method.${has(v.days)?`\nDepending on your bank, it may take ${v.days} for the amount to appear in your account.`:''}
+
+Please accept our sincere apologies for the inconvenience. If you would like help booking an alternative ${F} flight, just reply to this message.
 
 We remain at your service and look forward to assisting you.`; },
-    ar(v, sub){
-      const isDep = sub === 0;
-      return `عزيزي العميل،
+    ar(v, sub){ const has=x=>!x.startsWith('[');const dep=sub!==1;
+      const F=dep?'الذهاب':'العودة',C=dep?'العودة':'الذهاب';
+      return `الموضوع: تحديث بخصوص حجزك – رقم الحجز: ${v.ref}
 
-نأسف لإبلاغك بأننا لم نتمكن من تأكيد حجز ${isDep ? 'الذهاب' : 'العودة'} بنجاح.
-ومع ذلك، تم تأكيد حجز ${isDep ? 'العودة' : 'الذهاب'} بالفعل ( PNR Confirmed ).
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
-يرجى قبول اعتذارنا الصادق عن أي إزعاج قد يسببه هذا الموقف.
-يرجى ملاحظة أنه إذا تم خصم أي مبلغ من حسابك، فسيتم رده تلقائيًا.
+نأسف لإبلاغك بأننا لم نتمكن من تأكيد رحلة ${F}، بينما تم تأكيد رحلة ${C} بنجاح.
 
-المبلغ المسترد هو ${v.amount_ar}.
+رقم الحجز : ${v.ref}
 
-اعتمادًا على وقت معالجة البنك الذي تتعامل معه، قد يستغرق الأمر ما يقرب من 7-10 أيام عمل حتى ينعكس المبلغ في حسابك.
-إذا كنت بحاجة إلى أي مساعدة إضافية أو ترغب في المضي قدمًا في حجز بديل، فلا تتردد في التواصل معنا.
+✖ رحلة ${F} (غير مؤكدة)${has(v.failed)?'\n   '+v.failed:''}
+✔ رحلة ${C} (مؤكدة)${has(v.confirmed)?'\n   '+v.confirmed:''}${has(v.pnr)?'\n   رقم الحجز لدى شركة الطيران (PNR): '+v.pnr:''}
+
+سيتم رد مبلغ رحلة ${F}، وقدره ${v.amount_ar}، تلقائيًا إلى وسيلة الدفع الأصلية.${has(v.days)?`\nوحسب إجراءات البنك، قد يستغرق ظهور المبلغ في حسابك ${v.days}.`:''}
+
+نعتذر بصدق عن هذا الإزعاج. وإذا رغبت في مساعدتنا لحجز رحلة ${F.replace('ال','')} بديلة، يكفي الرد على هذه الرسالة.
 
 نحن في خدمتكم دائمًا.`; }
   },
 
   'bag-normal': {
     title: 'Extra Baggage Failed',
-    desc: 'Normal Payment · Automatic Refund',
+    desc: 'Paid baggage could not be added · refund',
     icon: '🧳',
     iconBg: '#dcfce7',
     fields: [
-      {id:'ref', label:'Booking Reference', ph:'WF5V3F4JE7J26', req:true, hint:'e.g. WF5V3F4JE7J26'},
+      {id:'name',   label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',    label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'flight', label:'Flight (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026', req:false},
+      {id:'bags',   label:'Baggage Requested (optional)', ph:'1 piece · 23 kg', req:false},
       {id:'amount', label:'Refund Amount', type:'currency', req:true},
+      {id:'days',   label:'Refund Time (optional)', ph:'7–10 business days', req:false},
     ],
-    en(v){ return `Subject: Regarding Your Extra Baggage — ${v.ref}
+    en(v){ const has=x=>!x.startsWith('[');
+      return `Subject: Regarding Your Extra Baggage – Ref: ${v.ref}
 
-Dear Valued Customer,
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
-We would like to inform you that, unfortunately, we were unable to add the additional baggage you selected and paid for in your booking.
-Please be advised that a refund has been successfully processed for the unused baggage service.
+Unfortunately, we were unable to add the extra baggage you selected and paid for in your booking. Your flight booking itself is not affected and remains confirmed.
 
-The refunded amount is ${v.amount}.
+Booking Reference : ${v.ref}${has(v.flight)?'\nFlight            : '+v.flight:''}${has(v.bags)?'\nBaggage           : '+v.bags:''}
+Refund Amount     : ${v.amount}
 
-Kindly note that, depending on your bank's processing time, it may take approximately 7–10 business days for the amount to reflect in your account.
-Should you require any further assistance or wish to proceed with an alternative booking, please don't hesitate to reach out.
+The amount for the baggage has been refunded to your original payment method.${has(v.days)?`\nDepending on your bank, it may take ${v.days} for the amount to appear in your account.`:''}
+
+You can still add baggage directly with the airline, either on its website or at the airport. If you need any help, please don't hesitate to reach out.
 
 We remain at your service and look forward to assisting you.`; },
-    ar(v){ return `الموضوع: بخصوص طلب إضافة الأمتعة — ${v.ref}
+    ar(v){ const has=x=>!x.startsWith('[');
+      return `الموضوع: بخصوص الأمتعة الإضافية – رقم الحجز: ${v.ref}
 
-عزيزي العميل،
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
-نود إفادتكم بأنه للأسف لم نتمكن من إضافة قطعة الأمتعة الإضافية التي تم اختيارها وسداد قيمتها ضمن الحجز.
-يرجى العلم بأنه قد تم إصدار استرداد للمبلغ الخاص بخدمة الأمتعة غير المستخدمة بنجاح.
+للأسف، لم نتمكن من إضافة الأمتعة الإضافية التي اخترتها وسددت قيمتها ضمن حجزك. حجز رحلتك نفسه لم يتأثر ولا يزال مؤكدًا.
 
-قيمة المبلغ المسترد هي ${v.amount_ar}.
+رقم الحجز      : ${v.ref}${has(v.flight)?'\nالرحلة          : '+v.flight:''}${has(v.bags)?'\nالأمتعة         : '+v.bags:''}
+المبلغ المسترد : ${v.amount_ar}
 
-يرجى ملاحظة أنه وفقًا لإجراءات البنك الخاص بكم، قد يستغرق ظهور المبلغ في حسابكم مدة تتراوح من 7 إلى 10 أيام عمل.
-في حال احتجتم إلى أي مساعدة إضافية أو رغبتم في المتابعة بحجز بديل، يرجى التواصل معنا.
+تم رد مبلغ الأمتعة إلى وسيلة الدفع الأصلية.${has(v.days)?`\nوحسب إجراءات البنك، قد يستغرق ظهور المبلغ في حسابك ${v.days}.`:''}
+
+ما زال بإمكانك إضافة الأمتعة مباشرةً لدى شركة الطيران، عبر موقعها الإلكتروني أو في المطار. وإذا احتجت إلى أي مساعدة، فلا تتردد في التواصل معنا.
 
 نحن في خدمتكم دائمًا.`; }
   },
 
   'paylink': {
     title: 'Payment Link',
-    desc: 'English & Arabic · 10-minute validity',
+    desc: 'Secure payment link with validity time',
     icon: '🔗',
     iconBg: '#e0f2fe',
     fields: [
-      {id:'ref',  label:'Booking Reference (WF...)', ph:'WF5V3F4JE7J26', req:true},
-      {id:'link', label:'Payment Link URL', ph:'https://pay.example.com/...', req:true, hint:'The secure payment URL to send'},
+      {id:'name',     label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',      label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'link',     label:'Payment Link URL', ph:'https://pay.example.com/...', req:true, hint:'The secure payment URL to send'},
+      {id:'amount',   label:'Amount to Pay', type:'currency', req:true},
+      {id:'validity', label:'Link Valid For', ph:'10 minutes', req:true, hint:'e.g. 10 minutes, 1 hour, 24 hours'},
     ],
-    en(v){ return `Subject: Secure Payment Link ( Ref: ${v.ref} ) — Action Required
+    en(v){ const has=x=>!x.startsWith('[');
+      return `Subject: Secure Payment Link – Ref: ${v.ref} – Action Required
 
-Dear Valued Customer,
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
 Thank you for choosing our services.
 
-Please find below the secure payment link to proceed with your booking:
+Please use the secure link below to complete the payment for your booking:
 
-Payment Link: ${v.link}
+Booking Reference : ${v.ref}
+Amount            : ${v.amount}
+Payment Link      : ${v.link}
 
-Kindly note that the payment link is valid for 10 minutes only.
-We recommend completing the payment within this timeframe so we can finalize and confirm your reservation at the quoted fare.
-Once the payment has been successfully processed, the booking confirmation details will be sent to you promptly.
-Should you require any further assistance, please don't hesitate to reach out.
+Please note that this link is valid for ${v.validity} only. We recommend completing the payment within this time so we can confirm your booking at the quoted fare.
+
+Once the payment is completed, we will send you the booking confirmation right away. If the link expires or you need any help, just reply to this message.
 
 We remain at your service and look forward to assisting you.`; },
-    ar(v){ return `الموضوع: رابط الدفع الآمن ( المرجع: ${v.ref} ) — لإتمام الحجز
+    ar(v){ const has=x=>!x.startsWith('[');
+      return `الموضوع: رابط الدفع الآمن – رقم الحجز: ${v.ref} – مطلوب إجراء
 
-عزيزي العميل،
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
-نشكر لكم اختياركم لخدماتنا.
-يرجى التكرم بالعثور أدناه على رابط الدفع الآمن لإتمام إجراءات الحجز:
+نشكرك على اختيارك خدماتنا.
 
-رابط الدفع: ${v.link}
+يرجى استخدام الرابط الآمن أدناه لإتمام الدفع الخاص بحجزك:
 
-يرجى العلم أن صلاحية رابط الدفع هي 10 دقائق فقط.
-لذا نوصي بإتمام عملية الدفع خلال هذه المدة حتى نتمكن من تثبيت السعر المعروض وتأكيد الحجز.
-بمجرد إتمام عملية الدفع بنجاح، سيتم إرسال تفاصيل تأكيد الحجز إليكم في أقرب وقت ممكن.
-إذا كنت بحاجة إلى أي مساعدة إضافية، فلا تتردد في التواصل معنا.
+رقم الحجز  : ${v.ref}
+المبلغ     : ${v.amount_ar}
+رابط الدفع : ${v.link}
 
-نقدّر ثقتكم.
+يرجى العلم بأن هذا الرابط صالح لمدة ${v.validity} فقط. ننصح بإتمام الدفع خلال هذه المدة حتى نتمكن من تأكيد حجزك بالسعر المعروض.
+
+بمجرد إتمام الدفع، سنرسل إليك تأكيد الحجز فورًا. وإذا انتهت صلاحية الرابط أو احتجت إلى أي مساعدة، يكفي الرد على هذه الرسالة.
+
 نحن في خدمتكم دائمًا.`; }
   },
+
   'ow-voucher': {
     title: 'Booking Failed — Voucher Compensation',
     desc: 'Voucher issued instead of refund',
     icon: '🎟️',
     iconBg: '#d1fae5',
     fields: [
-      {id:'voucher', label:'Voucher Number', ph:'VOUCHER-XXXXXXXX', req:true, hint:'e.g. VOUCHER-12345678'},
+      {id:'name',    label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',     label:'Booking Reference (optional)', ph:'ABC123XYZ', req:false},
+      {id:'voucher', label:'Voucher Code', ph:'VOUCHER-12345678', req:true},
       {id:'vamount', label:'Voucher Value', type:'currency', req:true},
-      {id:'expiry',  label:'Valid Until (Expiry Date)', ph:'31 Dec 2025', req:true},
+      {id:'expiry',  label:'Valid Until', ph:'31 Dec 2027', req:true},
     ],
-    en(v){ return `Dear Valued Customer,
+    en(v){ const has=x=>!x.startsWith('[');
+      return `Subject: Your Travel Voucher${has(v.ref)?' – Ref: '+v.ref:''}
 
-We sincerely apologize for the inconvenience, as we were unable to successfully confirm your booking.
-Please accept our heartfelt apologies for any disruption this may have caused to your travel plans.
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
-As a gesture of goodwill and to ensure your experience with us remains a positive one, we are pleased to offer you a Voucher that can be used toward your next booking with us.
+We sincerely apologize that we were unable to confirm your booking${has(v.ref)?' ('+v.ref+')':''}, and for any disruption this may have caused to your travel plans.
 
-🎟️ Voucher Number : ${v.voucher}
-💰 Voucher Value   : ${v.vamount}
-📅 Valid Until      : ${v.expiry}
+As a gesture of goodwill, we are pleased to offer you a voucher that you can use on your next booking with us:
 
-You can apply this voucher directly at checkout on your next booking with us.
+🎟️ Voucher Code  : ${v.voucher}
+💰 Voucher Value : ${v.vamount}
+📅 Valid Until   : ${v.expiry}
 
-Should you require any further assistance or wish to proceed with an alternative booking, please don't hesitate to reach out.
+Simply enter the voucher code at checkout on your next booking.
+
+If you need any help using your voucher or making a new booking, please don't hesitate to reach out.
 
 We remain at your service and look forward to assisting you.`; },
-    ar(v){ return `عزيزي العميل،
+    ar(v){ const has=x=>!x.startsWith('[');
+      return `الموضوع: قسيمة السفر الخاصة بك${has(v.ref)?' – رقم الحجز: '+v.ref:''}
 
-نأسف بشدة لإبلاغك بأننا لم نتمكن من تأكيد حجزك بنجاح.
-يرجى قبول اعتذارنا الصادق عن أي إزعاج أو تأثير قد يكون لهذا الأمر على خططك.
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
-حرصًا منا على تقديم أفضل تجربة ممكنة لك، يسعدنا تزويدك بقسيمة (Voucher) يمكنك استخدامها في حجزك القادم معنا.
+نعتذر بصدق عن عدم تمكننا من تأكيد حجزك${has(v.ref)?' ('+v.ref+')':''}، وعن أي إزعاج قد يكون سبّبه ذلك لخطط سفرك.
 
-🎟️ رقم القسيمة  : ${v.voucher}
-💰 قيمة القسيمة  : ${v.vamount_ar}
+وتقديرًا منا، يسعدنا أن نقدم لك قسيمة (Voucher) يمكنك استخدامها في حجزك القادم معنا:
+
+🎟️ رمز القسيمة  : ${v.voucher}
+💰 قيمة القسيمة : ${v.vamount_ar}
 📅 صالحة حتى    : ${v.expiry}
 
-يمكنك تطبيق هذه القسيمة مباشرةً عند إتمام حجزك القادم معنا.
+يكفي إدخال رمز القسيمة عند الدفع في حجزك القادم.
 
-إذا كنت بحاجة إلى أي مساعدة إضافية أو ترغب في المضي قدمًا في حجز بديل، فلا تتردد في التواصل معنا.
+إذا احتجت إلى أي مساعدة في استخدام القسيمة أو في إجراء حجز جديد، فلا تتردد في التواصل معنا.
 
 نحن في خدمتكم دائمًا.`; }
   },
 
   'booking-confirmed': {
     title: 'Booking Confirmed',
-    desc: 'Confirmation email with Booking Reference, Airline PNR, ticket number(s) & up to 3 passengers',
+    desc: 'Confirmation with Booking Reference, Airline PNR, flight and up to 3 tickets',
     icon: '✅',
     iconBg: '#dcfce7',
     fields: [
-      {id:'ref',     label:'Booking Reference', ph:'WFSS2FPN9CY26', req:true, hint:'e.g. WFSS2FPN9CY26'},
-      {id:'wpnr',    label:'Internal PNR', ph:'GHGTR5', req:true, hint:'Internal record locator (the one used in the GDS)'},
-      {id:'pnr',     label:'Airline PNR', ph:'DH3XJR', req:true, hint:'Airline record locator (the one customer uses on the airline website)'},
-      {id:'ticket',  label:'Ticket Number 1', ph:'XXX-XXXXXXXXXX', req:true, hint:'e.g. 065-5805289241'},
+      {id:'ref',     label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'pnr',     label:'Airline PNR', ph:'DH3XJR', req:true, hint:'The code the customer uses on the airline website'},
+      {id:'flight',  label:'Flight Details (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026 · 07:45', req:false},
       {id:'name',    label:'Passenger Name 1', ph:'MR. JOHN DOE', req:true, hint:'Full name as on ticket'},
-      {id:'ticket2', label:'Ticket Number 2 (optional)', ph:'XXX-XXXXXXXXXX', req:false, hint:'For multi-passenger booking'},
-      {id:'name2',   label:'Passenger Name 2 (optional)', ph:'MRS. JANE DOE', req:false, hint:'Leave blank if single passenger'},
-      {id:'ticket3', label:'Ticket Number 3 (optional)', ph:'XXX-XXXXXXXXXX', req:false, hint:'For multi-passenger booking'},
-      {id:'name3',   label:'Passenger Name 3 (optional)', ph:'MASTER. JOHN DOE JR', req:false, hint:'Leave blank if not needed'},
+      {id:'ticket',  label:'Ticket Number 1', ph:'077-1234567890', req:true},
+      {id:'name2',   label:'Passenger Name 2 (optional)', ph:'MRS. JANE DOE', req:false},
+      {id:'ticket2', label:'Ticket Number 2 (optional)', ph:'077-1234567891', req:false},
+      {id:'name3',   label:'Passenger Name 3 (optional)', ph:'MSTR. JOHN DOE JR', req:false},
+      {id:'ticket3', label:'Ticket Number 3 (optional)', ph:'077-1234567892', req:false},
     ],
-    en(v){
-      const hasP2 = !v.ticket2.startsWith('[') && !v.name2.startsWith('[');
-      const hasP3 = !v.ticket3.startsWith('[') && !v.name3.startsWith('[');
-      let ticketLines = `• Ticket Number : ${v.ticket} - ${v.name}`;
-      if (hasP2) ticketLines += `\n• Ticket Number : ${v.ticket2} - ${v.name2}`;
-      if (hasP3) ticketLines += `\n• Ticket Number : ${v.ticket3} - ${v.name3}`;
+    en(v){ const has=x=>!x.startsWith('[');
+      let t=`• ${v.name} – Ticket: ${v.ticket}`;
+      if(has(v.name2)&&has(v.ticket2))t+=`\n• ${v.name2} – Ticket: ${v.ticket2}`;
+      if(has(v.name3)&&has(v.ticket3))t+=`\n• ${v.name3} – Ticket: ${v.ticket3}`;
       return `Subject: Booking Confirmation – Ref: ${v.ref}
 
-Dear Valued Customer,
+Dear ${has(v.name2)?'Valued Customer':v.name},
 
-Thank you for contacting us.
+Thank you for booking with us. We are pleased to confirm that your booking is complete and your ticket${has(v.name2)?'s have':' has'} been issued.
 
-We are pleased to inform you that your booking has been successfully confirmed. Please find your reservation details below:
+Booking Reference : ${v.ref}
+Airline PNR       : ${v.pnr}${has(v.flight)?'\nFlight            : '+v.flight:''}
 
-• Booking Reference : ${v.ref}
-• Internal PNR : ${v.wpnr}
-• Airline PNR : ${v.pnr}
-${ticketLines}
+Passenger${has(v.name2)?'s':''} & ticket${has(v.name2)?'s':''}:
+${t}
 
-For your convenience, your e-ticket has been attached to this email and has also been sent directly to your registered email address.
+Your e-ticket is attached to this email. You can also use the Airline PNR to view your booking, choose seats or check in on the airline's website.
 
-Should you require any further assistance or have any inquiries regarding your booking, please do not hesitate to reach out to us.
+If you have any questions about your booking, please don't hesitate to reach out.
 
-We remain at your service and look forward to assisting you.
-
-Best regards,
-Customer Support Team`;
-    },
-    ar(v){
-      const hasP2 = !v.ticket2.startsWith('[') && !v.name2.startsWith('[');
-      const hasP3 = !v.ticket3.startsWith('[') && !v.name3.startsWith('[');
-      let ticketLines = `• رقم التذكرة : ${v.ticket} - ${v.name}`;
-      if (hasP2) ticketLines += `\n• رقم التذكرة : ${v.ticket2} - ${v.name2}`;
-      if (hasP3) ticketLines += `\n• رقم التذكرة : ${v.ticket3} - ${v.name3}`;
+We wish you a pleasant journey.`; },
+    ar(v){ const has=x=>!x.startsWith('[');
+      let t=`• ${v.name} – رقم التذكرة: ${v.ticket}`;
+      if(has(v.name2)&&has(v.ticket2))t+=`\n• ${v.name2} – رقم التذكرة: ${v.ticket2}`;
+      if(has(v.name3)&&has(v.ticket3))t+=`\n• ${v.name3} – رقم التذكرة: ${v.ticket3}`;
       return `الموضوع: تأكيد الحجز – رقم الحجز: ${v.ref}
 
-عزيزي العميل،
+${has(v.name2)?'عزيزي العميل،':`عزيزي/عزيزتي ${v.name}،`}
 
-شكرًا لتواصلك معنا.
+نشكرك على الحجز معنا. يسعدنا تأكيد اكتمال حجزك وإصدار ${has(v.name2)?'التذاكر':'التذكرة'} بنجاح.
 
-يسرّنا إبلاغك بأنه قد تم تأكيد حجزك بنجاح. تجد تفاصيل حجزك فيما يلي:
+رقم الحجز                     : ${v.ref}
+رقم الحجز لدى شركة الطيران (PNR) : ${v.pnr}${has(v.flight)?'\nالرحلة                         : '+v.flight:''}
 
-• رقم الحجز : ${v.ref}
-• الرقم المرجعي الداخلي : ${v.wpnr}
-• رقم حجز التذكرة لدى شركة الطيران : ${v.pnr}
-${ticketLines}
+${has(v.name2)?'المسافرون والتذاكر':'المسافر والتذكرة'}:
+${t}
 
-لمزيد من اليُسر، تم إرفاق تذكرتك الإلكترونية بهذه الرسالة، كما تم إرسالها مباشرةً إلى بريدك الإلكتروني المسجّل.
+تجد تذكرتك الإلكترونية مرفقة بهذه الرسالة. ويمكنك أيضًا استخدام رقم الحجز لدى شركة الطيران (PNR) لعرض حجزك أو اختيار المقاعد أو إتمام إجراءات السفر عبر موقع شركة الطيران.
 
-إذا كنت بحاجة إلى أي مساعدة إضافية أو لديك أي استفسارات بخصوص حجزك، فلا تتردد في التواصل معنا.
+إذا كان لديك أي استفسار بخصوص حجزك، فلا تتردد في التواصل معنا.
 
-نحن في خدمتكم دائمًا.
-
-مع أطيب التحيات،
-فريق دعم العملاء`;
-    }
+نتمنى لك رحلة سعيدة.`; }
   },
 
   'change-cancel': {
     title: 'Change or Cancel Request',
-    desc: 'Inform customer to contact us for change or cancellation',
+    desc: 'Ask the customer to contact the support team for a change or cancellation',
     icon: '🔄',
     iconBg: '#fce7f3',
     hasSub: true,
     subs: ['Flight Change', 'Cancellation'],
     fields: [
-      {id:'ref', label:'Booking Reference', ph:'WF5V3F4JE7J26', req:true, hint:'e.g. WF5V3F4JE7J26'},
+      {id:'name',    label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref',     label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'contact', label:'How to Contact Us (optional)', ph:'+20 2 1234 5678 or live chat on our website', req:false},
+      {id:'hours',   label:'Support Hours (optional)', ph:'24/7', req:false},
     ],
-    en(v, sub){
-      return `Dear Customer,
+    en(v, sub){ const has=x=>!x.startsWith('[');const ch=sub!==1;
+      return `Subject: Your ${ch?'Change':'Cancellation'} Request – Ref: ${v.ref}
 
-Thank you for contacting us.
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
-Please contact our customer care team in order to assist you regarding your request. For security purposes, amendment and cancellation requests can only be processed by contacting our contact center directly.
+Thank you for contacting us about ${ch?'changing':'cancelling'} your booking (Ref: ${v.ref}).
 
-Our support team is available 24/7. Please note that call and chat wait times may be longer than usual due to high demand.
+For your security, ${ch?'changes':'cancellations'} can only be processed after we verify your identity, so please contact our support team directly${has(v.contact)?':\n\n📞 '+v.contact:'.'}${has(v.hours)?`\n🕒 Available: ${v.hours}`:''}
 
-If your departure is within the next 24 hours, contacting your airline directly may provide the fastest resolution.
+${ch?'Our team will check the available flights and any fare difference or airline fee before making the change.':'Our team will explain any airline cancellation fee and the refundable amount, based on your ticket rules, before cancelling.'}
 
-We remain at your service and look forward to assisting you.`;
-    },
-    ar(v, sub){
-      return `عزيزي العميل،
+If your flight departs within the next 24 hours, contacting the airline directly may be the fastest option.
 
-شكرًا لتواصلك معنا.
+We remain at your service and look forward to assisting you.`; },
+    ar(v, sub){ const has=x=>!x.startsWith('[');const ch=sub!==1;
+      return `الموضوع: طلب ${ch?'تعديل':'إلغاء'} الحجز – رقم الحجز: ${v.ref}
 
-يرجى التواصل مع خدمة العملاء لمساعدتك بشأن طلبك، حيث إنه لأسباب أمنية لا يمكن معالجة طلبات التعديل والإلغاء إلا من خلال التواصل مع مركز الاتصال الخاص بنا مباشرةً.
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
-فريق الدعم لدينا متاح على مدار الساعة طوال أيام الأسبوع. يرجى العلم بأن أوقات انتظار المكالمات والدردشة قد تكون أطول من المعتاد نظرًا لارتفاع الطلب.
+شكرًا لتواصلك معنا بخصوص ${ch?'تعديل':'إلغاء'} حجزك (رقم الحجز: ${v.ref}).
 
-إذا كان موعد سفرك خلال الـ 24 ساعة القادمة، فقد يوفر التواصل مع شركة الطيران مباشرةً أسرع حل ممكن.
+حفاظًا على أمان حجزك، لا يمكن تنفيذ طلبات ${ch?'التعديل':'الإلغاء'} إلا بعد التحقق من هويتك، لذا يرجى التواصل مع فريق الدعم مباشرةً${has(v.contact)?':\n\n📞 '+v.contact:'.'}${has(v.hours)?`\n🕒 أوقات العمل: ${v.hours}`:''}
 
-نحن في خدمتكم دائمًا.`;
-    }
+${ch?'سيتحقق فريقنا من الرحلات المتاحة ومن أي فرق في السعر أو رسوم لشركة الطيران قبل إجراء التعديل.':'سيوضح لك فريقنا أي رسوم إلغاء لدى شركة الطيران والمبلغ القابل للاسترداد حسب شروط تذكرتك، قبل تنفيذ الإلغاء.'}
+
+إذا كان موعد رحلتك خلال الـ 24 ساعة القادمة، فقد يكون التواصل مع شركة الطيران مباشرةً هو الخيار الأسرع.
+
+نحن في خدمتكم دائمًا.`; }
   },
 
   'aggregator-pending': {
-    title: 'Case Pending Issuance — Bingtrip',
-    desc: 'English Only · Polite follow-up for cases pending over 2 hours',
+    title: 'Supplier Follow-Up — Pending Issuance',
+    desc: 'English only · follow-up email to a supplier when a ticket is still not issued',
     icon: '⏳',
     iconBg: '#fef9c3',
     fields: [
-      {id:'ref', label:'Case / Booking Reference', ph:'e.g. BT-20250425-001', req:true, hint:'The case or booking reference number from Bingtrip'},
+      {id:'supplier', label:'Supplier Name', ph:'Supplier Support Team', req:true},
+      {id:'ref',      label:'Case / Booking Reference', ph:'CASE-20261204-001', req:true},
+      {id:'pnr',      label:'PNR (optional)', ph:'DH3XJR', req:false},
+      {id:'since',    label:'Pending For', ph:'more than 2 hours', req:true},
+      {id:'dep',      label:'Passenger Departure (optional)', ph:'10 Dec 2026 · 07:45', req:false, hint:'Adds urgency when the flight is close'},
+      {id:'agent',    label:'Your Name (optional)', ph:'Adel', req:false},
     ],
-    en(v){ return `Subject: Urgent Follow-Up: Case Pending Issuance for Over 2 Hours (Ref: ${v.ref})
+    en(v){ const has=x=>!x.startsWith('[');
+      return `Subject: Urgent Follow-Up: Pending Issuance – Ref: ${v.ref}
 
-Dear Support Team,
-
-I hope this message finds you well.
-
-I am writing to follow up on Case Reference: ${v.ref}, which has been pending issuance for more than 2 hours — beyond the standard expected processing time.
-
-Could you kindly look into this matter and provide us with an update on the following:
-
-- Current status of the case
-- Expected time of issuance
-- Any issues or blockers that may be causing the delay
-
-Your prompt response is highly appreciated.
-
-Best regards`; },
-    ar(v){ return `Subject: Urgent Follow-Up: Case Pending Issuance for Over 2 Hours (Ref: ${v.ref})
-
-Dear Support Team,
+Dear ${v.supplier},
 
 I hope this message finds you well.
 
-I am writing to follow up on Case Reference: ${v.ref}, which has been pending issuance for more than 2 hours — beyond the standard expected processing time.
+I am following up on the case below, which has been pending issuance for ${v.since}, beyond the expected processing time.
 
-Could you kindly look into this matter and provide us with an update on the following:
+Reference : ${v.ref}${has(v.pnr)?'\nPNR       : '+v.pnr:''}${has(v.dep)?'\nDeparture : '+v.dep:''}
 
-- Current status of the case
-- Expected time of issuance
-- Any issues or blockers that may be causing the delay
+Could you kindly check and update us on:
+- The current status of the case
+- The expected time of issuance
+- Any issue causing the delay
 
-Your prompt response is highly appreciated.
+${has(v.dep)?'As the departure is approaching, your prompt response is highly appreciated.':'Your prompt response is highly appreciated.'}
 
-Best regards`; }
+Best regards${has(v.agent)?',\n'+v.agent:''}`; },
+    ar(v){ return TEMPLATES['aggregator-pending'].en(v); }
   },
 
   'schedule-change': {
@@ -604,7 +630,7 @@ Best regards`; }
     iconBg: '#ede9fe',
     fields: [
       {id:'name',      label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
-      {id:'ref',       label:'Booking Reference', ph:'WF5V3F4JE7J26', req:true},
+      {id:'ref',       label:'Booking Reference', ph:'ABC123XYZ', req:true},
       {id:'airline',   label:'Airline', ph:'EgyptAir', req:true},
       {id:'route',     label:'Route', ph:'Cairo (CAI) → Beirut (BEY)', req:true},
       {id:'orig_fn',   label:'Original Flight Number', ph:'MS709', req:true},
@@ -688,9 +714,10 @@ ${has(v.deadline) ? `\nيرجى الرد قبل ${v.deadline}، حتى نتمك�
     hasSub: true,
     subs: ['Dep Failed / Ret Confirmed (LCC)', 'Dep Confirmed (LCC) / Ret Failed'],
     fields: [
-      {id:'ref', label:'Booking Reference', ph:'WF5V3F4JE7J26', req:true, hint:'e.g. WF5V3F4JE7J26'},
+      {id:'name', label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
+      {id:'ref', label:'Booking Reference', ph:'ABC123XYZ', req:true},
       {id:'airline', label:'LCC Airline Name', ph:'Flyadeal', req:true, hint:'e.g. Flyadeal, flynas, Jazeera, AirArabia'},
-      {id:'flight_date', label:'Confirmed Segment Date', ph:'15 Jan 2025', req:true, hint:'Date of the ticketed LCC flight'},
+      {id:'flight_date', label:'Confirmed Segment Date', ph:'15 Jan 2027', req:true, hint:'Date of the ticketed LCC flight'},
     ],
     en(v, sub){
       const depFailed = sub === 0;
@@ -701,9 +728,10 @@ ${has(v.deadline) ? `\nيرجى الرد قبل ${v.deadline}، حتى نتمك�
         ? `• Return flight (operated by ${v.airline} on ${v.flight_date}): Successfully confirmed and ticketed. As ${v.airline} is a low-cost carrier (LCC), its fare rules strictly do not permit any cancellation, change, or refund — whether the ticket is used or unused. This restriction is set directly by the airline and is not within our authority as the booking agent to override.`
         : `• Return flight: Failed at the time of booking, and the corresponding amount has already been refunded to your original method of payment.`;
       const refundedLeg = depFailed ? 'departure' : 'return';
+      const has=x=>!x.startsWith('[');
       return `Subject: Regarding your booking — ${v.ref}
 
-Dear Valued Customer,
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
 
 Thank you for reaching out to us regarding your booking. Please allow me to clarify the status of each segment of your reservation so the situation is fully transparent:
 
@@ -727,9 +755,10 @@ We remain at your service and look forward to assisting you.`;
         ? `• رحلة العودة (المُشغَّلة من قِبَل ${v.airline} بتاريخ ${v.flight_date}): مؤكدة ومُصدَرة التذكرة بنجاح. ونظراً لأن ${v.airline} تُعدّ من شركات الطيران الاقتصادي (LCC)، فإن شروط التذكرة الخاصة بها لا تسمح بأي إلغاء أو تعديل أو استرداد — سواء استُخدمت التذكرة أم لم تُستخدم. هذا القيد مفروض مباشرةً من قِبَل شركة الطيران، ولا يمكننا تجاوزه بصفتنا وكيل الحجز.`
         : `• رحلة العودة: فشلت وقت الحجز، وقد تم بالفعل استرداد المبلغ المقابل إلى وسيلة الدفع الأصلية الخاصة بكم.`;
       const refundedLegAr = depFailed ? 'الذهاب' : 'العودة';
+      const has=x=>!x.startsWith('[');
       return `الموضوع: بخصوص حجزكم — ${v.ref}
 
-عزيزي العميل،
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
 نشكركم على تواصلكم معنا بخصوص حجزكم. نودّ توضيح حالة كل جزء من حجزكم على النحو التالي:
 
