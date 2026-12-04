@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adel Flight-Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical airport-ops tool. IDEA: an airport departures board you can query.
+   PICTURE: the results board itself. COLOUR: deep teal sky, white cards, coral accent.
+   TYPE: IBM Plex Sans + Plex Sans Arabic. LAYOUT: hero with tabs + search, board below. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f7,#0c1418);--card:light-dark(#fff,#131f25);--ink:light-dark(#122027,#e4edf0);--mute:light-dark(#5d6e75,#93a6ad);--line:light-dark(#dde5e8,#22343c);--sky:#0d4a5a;--sky2:#14707f;--acc:#ff6b4a;--go:#14883e;--late:#d4252c;--dark:#1d2326;--warn:#e0a100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+[dir=rtl] body{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(160deg,var(--sky) 0%,var(--sky2) 70%,#2a8c8f 100%);color:#fff;padding:18px 0 34px;position:relative;overflow:hidden}
+.hero svg.plane{position:absolute;inset-inline-end:-40px;top:10px;width:340px;opacity:.13;pointer-events:none}
+[dir=rtl] .hero svg.plane{transform:scaleX(-1)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:20px;display:flex;gap:10px;align-items:center}
+.brand i{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;font-style:normal}
+.topbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
+.topbtn:hover{background:rgba(255,255,255,.24)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:26px 0 18px;text-align:center;text-wrap:balance}
+.tabs{display:flex;gap:4px;justify-content:center;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px;width:max-content;max-width:100%;margin:0 auto 16px;overflow-x:auto}
+.tabs button{border:0;background:none;color:#fff;font-weight:600;padding:10px 20px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--sky)}
+.search{background:var(--card);color:var(--ink);border-radius:18px;padding:14px;display:flex;gap:10px;flex-wrap:wrap;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.fld{flex:1 1 170px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;min-height:60px;position:relative}
+.fld label{font-size:13px;color:var(--mute)}
+.fld input,.fld select{border:0;background:none;font-size:16px;font-weight:600;padding:2px 0;width:100%;outline:none}
+.fld select{appearance:none;cursor:pointer}
+.go{flex:0 0 auto;background:var(--go);color:#fff;border:0;border-radius:12px;min-width:64px;min-height:60px;cursor:pointer;display:grid;place-items:center}
+.go:hover{filter:brightness(1.1)}
+.swap{flex:0 0 40px;align-self:center;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--go);font-size:18px}
+@media(max-width:600px){.search{flex-direction:column}.fld{flex-basis:auto}.go{width:100%}.swap{align-self:center}.tabs button{padding:10px 14px}}
+</style>
+<header class="hero">
+  <svg class="plane" viewBox="0 0 200 120" aria-hidden="true"><path fill="#fff" d="M4 70 L70 62 L118 10 L136 10 L110 60 L170 54 L186 34 L196 34 L188 64 L196 94 L186 94 L170 74 L110 70 L136 118 L118 118 L70 78 L4 72z"/></svg>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><i>✈</i><span data-t="brand"></span></div>
+      <div style="display:flex;gap:8px">
+        <button class="topbtn" id="keyBtn" data-t="settings"></button>
+        <button class="topbtn" id="langBtn">العربية</button>
+      </div>
+    </div>
+    <h1 data-t="title"></h1>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <form class="search" id="form" autocomplete="off"></form>
+  </div>
+</header>
+
+<style>
+.banner{margin:18px auto 0;padding:10px 14px;border-radius:12px;background:light-dark(#fff4e5,#2b2210);color:light-dark(#7a4b00,#f3c46b);font-size:14px;display:none}
+.banner.on{display:block}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:26px 0 12px}
+.head h2{margin:0;font-size:24px;line-height:1.2}
+.head .sub{color:var(--mute);font-size:14px}
+.seg{display:inline-flex;background:var(--line);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 18px;cursor:pointer;font-weight:600;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.dd{position:relative}
+.dd>button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 36px 8px 14px;min-height:44px;cursor:pointer;min-width:170px;text-align:start}
+[dir=rtl] .dd>button{padding:8px 14px 8px 36px}
+.dd>button::after{content:"▾";position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.dd>button.act{border-color:var(--go);color:var(--go);font-weight:600}
+.menu{position:absolute;z-index:5;top:calc(100% + 6px);inset-inline-start:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px;width:250px;display:none}
+.menu.on{display:block}
+.menu input[type=search]{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;font-size:16px;background:none}
+.menu .opts{max-height:240px;overflow:auto}
+.menu label{display:flex;gap:10px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer}
+.menu label:hover{background:var(--bg)}
+.menu label input{width:18px;height:18px;accent-color:var(--go)}
+.menu .clr{border:0;background:none;color:var(--acc);cursor:pointer;padding:8px 6px;text-decoration:underline}
+</style>
+<main class="wrap" id="main">
+  <div class="banner" id="banner"></div>
+  <section id="results" hidden>
+    <div class="head">
+      <div><h2 id="rTitle"></h2><div class="sub" id="rSub"></div></div>
+      <div class="seg" id="dirSeg" hidden>
+        <button type="button" data-dir="Arrival" data-t="arrivals"></button>
+        <button type="button" data-dir="Departure" data-t="departures"></button>
+      </div>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="sub" id="rMeta" style="margin-bottom:8px"></div>
+    <div id="board"></div>
+  </section>
+
+<style>
+.board{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(0,3fr) 110px;gap:14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.al{display:flex;gap:10px;align-items:flex-start}
+.logo{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.al b{display:block;font-size:15px}
+.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-top:3px;font-variant-numeric:tabular-nums}
+.cs{border:0;background:none;color:var(--ink);font-size:13px;text-decoration:underline;padding:4px 0;cursor:pointer;display:block}
+.trip{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:10px;align-items:center;direction:ltr}
+.end{font-variant-numeric:tabular-nums;white-space:nowrap}
+.end .t{font-size:19px;font-weight:700}
+.end s{color:var(--mute);font-size:15px;margin:0 4px}
+.end .c{font-weight:600;color:var(--mute);margin:0 4px}
+.end .term{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.end.r{text-align:right}
+.early{color:var(--go)}.late{color:var(--late)}
+.line{position:relative;height:2px;background:var(--line)}
+.line::before,.line::after{content:"";position:absolute;top:-4px;width:8px;height:8px;border-radius:50%;border:2px solid var(--mute);background:var(--card)}
+.line::before{left:-2px}.line::after{right:-2px}
+.line span{position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap}
+.st{justify-self:end;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:3px 9px;white-space:nowrap}
+.s-ontime,.s-departed,.s-inair{background:var(--go)}.s-landed,.s-arrived{background:var(--dark)}.s-delayed,.s-cancelled{background:var(--late)}.s-unknown,.s-diverted{background:var(--warn);color:#241a00}
+.csbox{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13px;display:none}
+.csbox.on{display:block}
+.csbox .p{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:6px}
+.csbox .p span{font-weight:600}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr) auto}.trip{grid-column:1/-1;grid-row:2}.st{grid-row:1;grid-column:2}.end .t{font-size:17px}}
+</style>
+
+<style>
+.legend{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:30px 0}
+.legend h3{margin:0 0 14px;font-size:20px}
+.lg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.lg div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.lg .st{justify-self:start}
+@media(max-width:600px){.lg{grid-template-columns:minmax(0,1fr)}.lg div{grid-template-columns:86px minmax(0,1fr)}}
+.foot{color:var(--mute);font-size:13px;text-align:center;padding:10px 0 34px}
+</style>
+  <section class="legend"><h3 data-t="legendTitle"></h3><div class="lg" id="legend"></div></section>
+  <p class="foot" data-t="foot"></p>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:20;padding:16px}
+.dlg.on{display:grid}
+.dlg .box{background:var(--card);border-radius:16px;padding:22px;max-width:520px;width:100%}
+.dlg h3{margin:0 0 8px}
+.dlg p{font-size:14px;color:var(--mute);margin:0 0 12px}
+.dlg input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;background:none}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.p{background:var(--go);color:#fff}.btn.g{background:var(--line)}
+.dlg a{color:var(--sky2)}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="box">
+    <h3 id="dlgT" data-t="keyTitle"></h3>
+    <p data-t="keyHelp"></p>
+    <p><a href="https://rapidapi.com/aedbx-aedbx/api/aerodatabox" target="_blank" rel="noopener">rapidapi.com/aedbx-aedbx/api/aerodatabox</a></p>
+    <input id="keyIn" type="password" placeholder="X-RapidAPI-Key">
+    <div class="acts">
+      <button class="btn g" type="button" id="keyClear" data-t="useDemo"></button>
+      <button class="btn g" type="button" id="keyCancel" data-t="cancel"></button>
+      <button class="btn p" type="button" id="keySave" data-t="save"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- text ---------- */
+const T={
+en:{brand:"Adel Flight-Tracking",title:"Real-time flight status for hundreds of airlines",settings:"API key",
+ tabFlight:"Flight number",tabRoute:"Route",tabAirport:"Airport",tabAirline:"Airline",
+ airline:"Airline",airlineOpt:"Airline (optional)",number:"Flight number",eg:"e.g. 709",date:"Date",from:"From",to:"To",airport:"City or airport code",time:"Time",dirLbl:"Arrival / Departure",hub:"Airport",
+ arrivals:"Arrivals",departures:"Departures",allAirlines:"All airlines",tracking:"Flight status",allStatus:"All statuses",terminal:"Terminal",allTerms:"All terminals",clear:"Clear all",search:"Search",
+ routeSearch:"Route search",searchFrom:"Flights from",flightsWith:"Flights with",lastUpd:"Last updated",
+ partners:n=>n+" codeshare partner"+(n>1?"s":""),opBy:"Operating carrier",csNote:"The operating carrier is the airline flying the plane (it may differ from the airline you booked with). Codeshare partners sell seats on this flight under their own flight numbers.",
+ none:"No flights found for this search.",demo:"Demo mode: showing sample data from 4 December. Add your free AeroDataBox key (API key button) for live data.",
+ err:"Could not load flights: ",need:"Please fill in the required fields.",loading:"Loading flights…",count:n=>n+" flights",
+ legendTitle:"Flight status explained",
+ L:{ontime:["On time","The flight is scheduled and will leave on time."],delayed:["Delayed","The departure time has been pushed back."],departed:["Departed","The flight left the gate and is about to take off."],inair:["In air","The flight is on its way to its destination."],landed:["Landed","The flight has landed at its destination."],arrived:["Arrived","The flight has reached the gate."],cancelled:["Cancelled","The flight has been cancelled."],unknown:["Unknown","The flight status is not available right now."],diverted:["Diverted","The flight landed at a different airport."]},
+ keyTitle:"AeroDataBox API key",keyHelp:"Live data comes from AeroDataBox on RapidAPI. Its free Basic plan is enough for personal use. Sign up, subscribe to the Basic plan and paste your key here. It is saved only in this browser.",
+ save:"Save",cancel:"Cancel",useDemo:"Use demo data",term:"Terminal",gate:"Gate",
+ foot:"Adel Flight-Tracking · Times are local to each airport · Live data by AeroDataBox"},
+ar:{brand:"Adel Flight-Tracking",title:"تتبُّع الرحلات الجوية في الوقت الفعلي لمئات شركات الطيران",settings:"مفتاح API",
+ tabFlight:"رقم الرحلة",tabRoute:"مسار الرحلة",tabAirport:"المطار",tabAirline:"خط الطيران",
+ airline:"اسم شركة الطيران",airlineOpt:"خط الطيران (اختياري)",number:"رقم الرحلة",eg:"مثال: 709",date:"التاريخ",from:"ابتداءً من",to:"إلى",airport:"المدينة أو رمز المطار",time:"الوقت",dirLbl:"الوصول/المغادرة",hub:"المطار",
+ arrivals:"الوصول",departures:"المغادرة",allAirlines:"جميع شركات الطيران",tracking:"تتبّع الرحلات",allStatus:"جميع الحالات",terminal:"صالة المغادرة",allTerms:"جميع الصالات",clear:"مسح الكل",search:"بحث",
+ routeSearch:"بحث المسار",searchFrom:"ابحث عن رحلات جوية من",flightsWith:"ابحث عن رحلات جوية مع",lastUpd:"آخر تحديث",
+ partners:n=>n===1?"شريك واحد للرمز المشترك":n===2?"شريكان للرمز المشترك":n+" شركاء للرمز المشترك",opBy:"شركة الطيران المُشغِّلة",csNote:"شركة الطيران المُشغِّلة هي الشركة المسؤولة عن تشغيل هذه الرحلة (قد تختلف عن شركة الطيران التي حجزتَ عبرها). شركة الطيران المُشارِكة بالرمز هي شركة طيران تبيع مقاعد على هذه الرحلة برقم رحلتها الخاص.",
+ none:"لا توجد رحلات لهذا البحث.",demo:"وضع تجريبي: تُعرض بيانات نموذجية من 4 ديسمبر. أضف مفتاح AeroDataBox المجاني (زر مفتاح API) للبيانات الحيّة.",
+ err:"تعذّر تحميل الرحلات: ",need:"يرجى تعبئة الحقول المطلوبة.",loading:"جارٍ تحميل الرحلات…",count:n=>n+" رحلة",
+ legendTitle:"شرح حالة الرحلة",
+ L:{ontime:["في الموعد","الرحلة مُجدوَلة وستغادر في الوقت المحدد."],delayed:["متأخرة","تأخر موعد إقلاع الرحلة."],departed:["غادرت","غادرت الرحلة البوابة وهي على وشك الإقلاع."],inair:["في الجو","الرحلة متجهة إلى وجهتها."],landed:["هبطت","اكتمل هبوط الرحلة في وجهتها."],arrived:["وصلت","وصلت الرحلة إلى البوابة."],cancelled:["ملغاة","تم إلغاء الرحلة."],unknown:["غير معروف","حالة الرحلة غير متاحة حاليًا."],diverted:["تم التحويل","هبطت الرحلة في مطار آخر."]},
+ keyTitle:"مفتاح AeroDataBox",keyHelp:"البيانات الحيّة من AeroDataBox عبر RapidAPI. الخطة المجانية Basic تكفي للاستخدام الشخصي. سجّل، اشترك في خطة Basic والصق المفتاح هنا. يُحفظ في هذا المتصفح فقط.",
+ save:"حفظ",cancel:"إلغاء",useDemo:"البيانات التجريبية",term:"تيرمينال",gate:"البوابة",
+ foot:"Adel Flight-Tracking · الأوقات بالتوقيت المحلي لكل مطار · البيانات من AeroDataBox"}};
+
+/* ---------- reference data ---------- */
+const AL=[["MS","EgyptAir","مصر للطيران","CAI","#0b3a7e"],["ME","Middle East Airlines","طيران الشرق الأوسط","BEY","#0f7a3d"],["SM","Air Cairo","طيران إير كايرو","CAI","#5b2a86"],["NE","Nesma Airlines","طيران نسما","CAI","#2246d6"],["NP","Nile Air","النيل للطيران","CAI","#0f5f8f"],["EK","Emirates","طيران الإمارات","DXB","#c8102e"],["EY","Etihad Airways","الاتحاد للطيران","AUH","#8f6a2e"],["QR","Qatar Airways","الخطوط الجوية القطرية","DOH","#5c0632"],["SV","Saudia","الخطوط السعودية","JED","#006b3f"],["XY","flynas","طيران ناس","RUH","#00a3e0"],["F3","flyadeal","طيران أديل","RUH","#a6ce39"],["FZ","flydubai","فلاي دبي","DXB","#1d4f91"],["G9","Air Arabia","العربية للطيران","SHJ","#e31937"],["KU","Kuwait Airways","الخطوط الجوية الكويتية","KWI","#1c3f94"],["GF","Gulf Air","طيران الخليج","BAH","#8b6b2b"],["WY","Oman Air","الطيران العماني","MCT","#8a6d3b"],["RJ","Royal Jordanian","الملكية الأردنية","AMM","#3d2a1a"],["TK","Turkish Airlines","الخطوط التركية","IST","#c70a0c"],["PC","Pegasus","بيغاسوس","SAW","#fdb913"],["AF","Air France","إير فرانس","CDG","#002157"],["LH","Lufthansa","لوفتهانزا","FRA","#05164d"],["BA","British Airways","الخطوط البريطانية","LHR","#075aaa"],["KL","KLM","كي إل إم","AMS","#00a1de"],["AC","Air Canada","إير كندا","YYZ","#d22630"],["AT","Royal Air Maroc","الخطوط الملكية المغربية","CMN","#c1272d"],["ET","Ethiopian Airlines","الخطوط الإثيوبية","ADD","#078930"],["W1","W1","W1","CAI","#555"]];
+const AP={CAI:["Cairo","القاهرة","Egypt","مصر","Cairo International Airport","مطار القاهرة الدولي"],BEY:["Beirut","بيروت","Lebanon","لبنان","Beirut–Rafic Hariri International","مطار بيروت رفيق الحريري الدولي"],HBE:["Alexandria","الإسكندرية","Egypt","مصر","Borg El Arab Airport","مطار برج العرب"],HRG:["Hurghada","الغردقة","Egypt","مصر","Hurghada International","مطار الغردقة الدولي"],SSH:["Sharm El Sheikh","شرم الشيخ","Egypt","مصر","Sharm El Sheikh International","مطار شرم الشيخ الدولي"],LXR:["Luxor","الأقصر","Egypt","مصر","Luxor International","مطار الأقصر الدولي"],ASW:["Aswan","أسوان","Egypt","مصر","Aswan International","مطار أسوان الدولي"],ELQ:["Gassim","القصيم","Saudi Arabia","السعودية","Prince Naif bin Abdulaziz Airport","مطار الأمير نايف"],DXB:["Dubai","دبي","UAE","الإمارات","Dubai International","مطار دبي الدولي"],AUH:["Abu Dhabi","أبوظبي","UAE","الإمارات","Zayed International","مطار زايد الدولي"],SHJ:["Sharjah","الشارقة","UAE","الإمارات","Sharjah International","مطار الشارقة الدولي"],DOH:["Doha","الدوحة","Qatar","قطر","Hamad International","مطار حمد الدولي"],JED:["Jeddah","جدة","Saudi Arabia","السعودية","King Abdulaziz International","مطار الملك عبدالعزيز الدولي"],RUH:["Riyadh","الرياض","Saudi Arabia","السعودية","King Khalid International","مطار الملك خالد الدولي"],DMM:["Dammam","الدمام","Saudi Arabia","السعودية","King Fahd International","مطار الملك فهد الدولي"],MED:["Madinah","المدينة المنورة","Saudi Arabia","السعودية","Prince Mohammad bin Abdulaziz","مطار الأمير محمد بن عبدالعزيز"],KWI:["Kuwait","الكويت","Kuwait","الكويت","Kuwait International","مطار الكويت الدولي"],BAH:["Bahrain","البحرين","Bahrain","البحرين","Bahrain International","مطار البحرين الدولي"],MCT:["Muscat","مسقط","Oman","عُمان","Muscat International","مطار مسقط الدولي"],AMM:["Amman","عمّان","Jordan","الأردن","Queen Alia International","مطار الملكة علياء الدولي"],IST:["Istanbul","إسطنبول","Türkiye","تركيا","Istanbul Airport","مطار إسطنبول"],SAW:["Istanbul","إسطنبول","Türkiye","تركيا","Sabiha Gökçen","مطار صبيحة كوكجن"],CDG:["Paris","باريس","France","فرنسا","Charles de Gaulle","مطار شارل ديغول"],FRA:["Frankfurt","فرانكفورت","Germany","ألمانيا","Frankfurt Airport","مطار فرانكفورت"],LHR:["London","لندن","UK","المملكة المتحدة","Heathrow","مطار هيثرو"],AMS:["Amsterdam","أمستردام","Netherlands","هولندا","Schiphol","مطار سخيبول"],MXP:["Milan","ميلانو","Italy","إيطاليا","Malpensa","مطار مالبينسا"],FCO:["Rome","روما","Italy","إيطاليا","Fiumicino","مطار فيوميتشينو"],CMN:["Casablanca","الدار البيضاء","Morocco","المغرب","Mohammed V International","مطار محمد الخامس الدولي"],MJI:["Tripoli","طرابلس","Libya","ليبيا","Mitiga International","مطار معيتيقة الدولي"],ADD:["Addis Ababa","أديس أبابا","Ethiopia","إثيوبيا","Bole International","مطار بولي الدولي"],YYZ:["Toronto","تورنتو","Canada","كندا","Pearson International","مطار بيرسون الدولي"],JFK:["New York","نيويورك","USA","الولايات المتحدة","John F. Kennedy","مطار جون كينيدي"]};
+
+/* ---------- state ---------- */
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{return localStorage.getItem("adel-flt-"+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem("adel-flt-"+k,v)}catch(e){}}};
+let lang=store.get("lang","en"),tab=store.get("tab","flight"),key=store.get("key",""),data=[],dir="Departure",ctx={},F={al:new Set(),st:new Set(),te:new Set()};
+const t=k=>T[lang][k];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const alBy=c=>AL.find(a=>a[0]===String(c||"").toUpperCase());
+const alName=(c,fb)=>{const a=alBy(c);return a?(lang==="ar"?a[2]:a[1]):(fb||c||"")};
+const apCity=c=>{const a=AP[c];return a?(lang==="ar"?a[1]:a[0]):c};
+const apLong=c=>{const a=AP[c];return a?(lang==="ar"?a[1]+", "+a[3]+" ("+c+")":a[0]+", "+a[2]+" ("+c+")"):c};
+const parseAirline=v=>{v=String(v||"").trim();if(!v)return"";const m=v.match(/\(([A-Z0-9]{2})\)$/i);if(m)return m[1].toUpperCase();if(/^[A-Z0-9]{2}$/i.test(v))return v.toUpperCase();const a=AL.find(a=>a[1].toLowerCase()===v.toLowerCase()||a[2]===v);return a?a[0]:""};
+const parseAirport=v=>{v=String(v||"").trim();const m=v.match(/\(([A-Z]{3})\)$/i);if(m)return m[1].toUpperCase();if(/^[A-Z]{3}$/i.test(v))return v.toUpperCase();for(const[c,a]of Object.entries(AP))if([a[0],a[1],a[4],a[5]].some(x=>x.toLowerCase()===v.toLowerCase()))return c;return""};
+const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString(lang==="ar"?"ar-EG-u-nu-latn":"en-GB",{weekday:"long",day:"2-digit",month:"long"});
+
+/* ---------- search forms ---------- */
+const alOpts=()=>AL.map(a=>`<option value="${esc((lang==="ar"?a[2]:a[1])+" ("+a[0]+")")}">`).join("");
+const apOpts=()=>Object.keys(AP).map(c=>`<option value="${esc(apLong(c))}">`).join("");
+const WIN=["00:00 - 06:00","06:00 - 12:00","12:00 - 18:00","18:00 - 24:00"];
+const winSel=id=>`<select id="${id}">${WIN.map((w,i)=>`<option value="${i}">${w}</option>`).join("")}</select>`;
+const dirSel=id=>`<select id="${id}"><option value="Departure">${t("departures")}</option><option value="Arrival">${t("arrivals")}</option></select>`;
+const fld=(lab,inner)=>`<div class="fld"><label>${esc(lab)}</label>${inner}</div>`;
+const goBtn=`<button class="go" type="submit" aria-label="${esc(t("search"))}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`;
+const FORMS={
+ flight:()=>fld(t("airline"),`<input id="fAl" list="dlAl" value="${esc(alName("MS")+" (MS)")}">`)+fld(t("number"),`<input id="fNo" inputmode="numeric" placeholder="${esc(t("eg"))}" value="709">`)+fld(t("date"),`<input id="fDate" type="date">`),
+ route:()=>fld(t("from"),`<input id="fFrom" list="dlAp" value="${esc(apLong("CAI"))}">`)+`<button type="button" class="swap" id="swap" aria-label="swap">⇄</button>`+fld(t("to"),`<input id="fTo" list="dlAp" value="${esc(apLong("BEY"))}">`)+fld(t("date"),`<input id="fDate" type="date">`)+fld(t("airlineOpt"),`<input id="fAl" list="dlAl">`),
+ airport:()=>fld(t("airport"),`<input id="fAp" list="dlAp" value="${esc(apLong("CAI"))}">`)+fld(t("date"),`<input id="fDate" type="date">`)+fld(t("time"),winSel("fWin"))+fld(t("dirLbl"),dirSel("fDir")),
+ airline:()=>fld(t("airline"),`<input id="fAl" list="dlAl" value="${esc(alName("MS")+" (MS)")}">`)+fld(t("hub"),`<input id="fAp" list="dlAp" value="${esc(apLong("CAI"))}">`)+fld(t("date"),`<input id="fDate" type="date">`)+fld(t("time"),winSel("fWin"))+fld(t("dirLbl"),dirSel("fDir"))};
+const TABS=[["flight","tabFlight"],["route","tabRoute"],["airport","tabAirport"],["airline","tabAirline"]];
+function drawForm(){
+ $("#tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-tab="${k}">${esc(t(l))}</button>`).join("");
+ $("#form").innerHTML=FORMS[tab]()+goBtn+`<datalist id="dlAl">${alOpts()}</datalist><datalist id="dlAp">${apOpts()}</datalist>`;
+ $("#fDate").value=today();
+ if($("#fWin")){const h=new Date().getHours();$("#fWin").value=String(Math.floor(h/6))}
+ if($("#fAl")&&$("#fAp")&&tab==="airline")$("#fAl").addEventListener("change",()=>{const a=alBy(parseAirline($("#fAl").value));if(a)$("#fAp").value=apLong(a[3])});
+ if($("#swap"))$("#swap").onclick=()=>{const a=$("#fFrom").value;$("#fFrom").value=$("#fTo").value;$("#fTo").value=a};
+}
+
+/* ---------- data ---------- */
+const HOST="aerodatabox.p.rapidapi.com";
+async function api(path){
+ const r=await fetch("https://"+HOST+path,{headers:{"X-RapidAPI-Key":key,"X-RapidAPI-Host":HOST}});
+ if(r.status===204)return null;
+ if(!r.ok)throw new Error(r.status+" "+(r.status===401||r.status===403?"(API key)":r.status===429?"(limit)":""));
+ return r.json();
+}
+const win=(d,i)=>{if(i==="am")return[d+"T00:00",d+"T11:59"];if(i==="pm")return[d+"T12:00",d+"T23:59"];const s=String(i*6).padStart(2,"0"),e=i===3?"23:59":String(i*6+5).padStart(2,"0")+":59";return[d+"T"+s+":00",d+"T"+e]};
+async function fids(ap,d,i,direction){
+ if(!key)return demoFids(ap,direction);
+ const[a,b]=win(d,i);
+ const j=await api(`/flights/airports/iata/${ap}/${a}/${b}?withLeg=true&direction=${direction}&withCancelled=true&withCodeshared=true&withCargo=false&withPrivate=false`);
+ return (j&&(direction==="Arrival"?j.arrivals:j.departures))||[];
+}
+/* turn AeroDataBox items into one row per operating flight, codeshares grouped */
+function group(items,ap,direction){
+ const fix=f=>({dep:direction==="Departure"?{...f.departure,airport:{iata:ap}}:f.departure,arr:direction==="Arrival"?{...f.arrival,airport:{iata:ap}}:f.arrival});
+ const slot=(dep,arr)=>(dep?.scheduledTime?.utc||"")+"|"+(dep?.airport?.iata||"")+"|"+(arr?.airport?.iata||"");
+ const ops=[],cs=[];
+ for(const f of items){const{dep,arr}=fix(f);const no=String(f.number||"").replace(/\s+/g,"");const alc=f.airline?.iata||no.slice(0,2);
+  const r={op:{no,alc,name:f.airline?.name},cs:[],dep,arr,status:f.status,model:f.aircraft?.model,slot:slot(dep,arr)};
+  (f.codeshareStatus==="IsCodeshared"?cs:ops).push(r)}
+ for(const c of cs){const o=ops.find(o=>o.slot===c.slot);if(o)o.cs.push(c.op);else ops.push(c)}
+ return ops;
+}
+const hm=s=>s?String(s).slice(11,16):"";
+const ms=s=>s?Date.parse(String(s).replace(" ","T").replace(/Z$/,"Z")):NaN;
+const best=x=>x?.runwayTime||x?.revisedTime||x?.predictedTime;
+function status(g){
+ const s=String(g.status||"Unknown"),d=g.dep||{},a=g.arr||{};
+ if(/Cancel/.test(s))return"cancelled";if(s==="Diverted")return"diverted";
+ if(s==="Arrived")return"arrived";if(s==="Landed")return"landed";if(/EnRoute|Approaching/.test(s))return"inair";if(s==="Departed")return"departed";
+ if(s==="Delayed")return"delayed";
+ const sch=ms(d.scheduledTime?.utc),rev=ms(best(d)?.utc);
+ if(s==="Unknown"){const now=Date.now(),dt=rev||sch,at=ms(best(a)?.utc)||ms(a.scheduledTime?.utc);
+  if(at&&now>at)return"landed";if(dt&&now>dt)return"inair";if(!dt)return"unknown"}
+ if(rev&&sch&&rev-sch>15*60000)return"delayed";
+ return"ontime";
+}
+
+/* ---------- run search ---------- */
+async function run(e){
+ e&&e.preventDefault();
+ const d=$("#fDate").value||today(),i=+($("#fWin")?.value||0);
+ F={al:new Set(),st:new Set(),te:new Set()};
+ $("#results").hidden=false;$("#board").innerHTML=`<div class="board"><div class="empty">${esc(t("loading"))}</div></div>`;
+ $("#banner").className="banner"+(key?"":" on");$("#banner").textContent=key?"":t("demo");
+ try{
+  if(tab==="flight"){
+   const al=parseAirline($("#fAl").value),no=String($("#fNo").value).replace(/\D/g,"");
+   if(!al||!no)throw new Error(t("need"));
+   let items=key?((await api(`/flights/number/${al}${no}/${d}?withAircraftImage=false&withLocation=false`))||[]):demoFlight(al+no);
+   data=items.map(f=>({op:{no:String(f.number).replace(/\s+/g,""),alc:f.airline?.iata||al,name:f.airline?.name},cs:[],dep:f.departure,arr:f.arrival,status:f.status,model:f.aircraft?.model}));
+   ctx={kind:"flight",title:`${alName(al)} ${al}${no}`,sub:fmtDate(d),dirSeg:false};
+  }else if(tab==="route"){
+   const a=parseAirport($("#fFrom").value),b=parseAirport($("#fTo").value),al=parseAirline($("#fAl").value);
+   if(!a||!b)throw new Error(t("need"));
+   const items=key?[...await fids(a,d,"am","Departure"),...await fids(a,d,"pm","Departure")]:demoFids(a,"Departure");
+   data=group(items,a,"Departure").filter(g=>g.arr?.airport?.iata===b&&(!al||g.op.alc===al||g.cs.some(c=>c.alc===al)));
+   ctx={kind:"route",title:t("routeSearch"),sub:`${t("searchFrom")} ${apCity(a)} ${lang==="ar"?"←":"→"} ${apCity(b)} · ${fmtDate(d)}`,dirSeg:false};
+  }else{
+   const ap=parseAirport($("#fAp").value);dir=$("#fDir").value;
+   const al=tab==="airline"?parseAirline($("#fAl").value):"";
+   if(!ap||(tab==="airline"&&!al))throw new Error(t("need"));
+   ctx={kind:tab,ap,al,d,i,dirSeg:true};
+   await loadBoard();return;
+  }
+  draw();
+ }catch(err){$("#board").innerHTML=`<div class="board"><div class="empty">${esc(t("err")+err.message)}</div></div>`;$("#filters").innerHTML="";$("#rMeta").textContent=""}
+}
+async function loadBoard(){
+ const{ap,al,d,i}=ctx;
+ $("#board").innerHTML=`<div class="board"><div class="empty">${esc(t("loading"))}</div></div>`;
+ try{
+  const items=await fids(ap,d,i,dir);
+  data=group(items,ap,dir).filter(g=>!al||g.op.alc===al||g.cs.some(c=>c.alc===al));
+  if(ctx.kind==="airport"){ctx.title=lang==="ar"?AP[ap]?`${AP[ap][1]}, ${AP[ap][3]}`:ap:AP[ap]?`${AP[ap][0]}, ${AP[ap][2]}`:ap;ctx.sub=(AP[ap]?(lang==="ar"?AP[ap][5]:AP[ap][4]):ap)+" · "+fmtDate(d)+" · "+WIN[i]}
+  else{ctx.title=`${alName(al)} (${al})`;ctx.sub=`${t("flightsWith")} ${alName(al)} · ${apCity(ap)} · ${fmtDate(d)} · ${WIN[i]}`}
+  draw();
+ }catch(err){$("#board").innerHTML=`<div class="board"><div class="empty">${esc(t("err")+err.message)}</div></div>`}
+}
+
+/* ---------- render ---------- */
+function filtersUI(){
+ if(ctx.kind==="flight"){$("#filters").innerHTML="";return}
+ const als=[...new Set(data.map(g=>g.op.alc))],sts=["inair","arrived","landed","departed","ontime","delayed","cancelled","unknown","diverted"].filter(s=>data.some(g=>status(g)===s)),tes=[...new Set(data.map(g=>(ctx.kind==="route"||dir==="Departure"?g.dep:g.arr)?.terminal).filter(Boolean))].sort();
+ const dd=(id,lab,allLab,set,opts)=>`<div class="dd"><button type="button" class="${set.size?"act":""}" data-dd="${id}">${esc(set.size?lab+" ("+set.size+")":allLab)}</button><div class="menu" id="m-${id}"><input type="search" placeholder="${esc(t("search"))}" data-f="${id}"><div class="opts"><label><input type="checkbox" data-all="${id}" ${set.size?"":"checked"}>${esc(allLab)}</label>${opts.map(([v,l])=>`<label data-l="${esc(l.toLowerCase())}"><input type="checkbox" data-k="${id}" value="${esc(v)}" ${set.has(v)?"checked":""}>${esc(l)}</label>`).join("")}</div><button type="button" class="clr" data-clr="${id}">${esc(t("clear"))}</button></div></div>`;
+ $("#filters").innerHTML=(ctx.kind==="airline"?"":dd("al",t("airline"),t("allAirlines"),F.al,als.map(c=>[c,alName(c,data.find(g=>g.op.alc===c)?.op.name)])))+dd("st",t("tracking"),t("allStatus"),F.st,sts.map(s=>[s,t("L")[s][0]]))+dd("te",t("terminal"),t("allTerms"),F.te,tes.map(x=>[x,t("term")+" "+x]));
+}
+function rowHTML(g,idx){
+ const s=status(g),d=g.dep||{},a=g.arr||{},col=(alBy(g.op.alc)||[])[4]||"#456";
+ const end=(x,r)=>{const sch=hm(x.scheduledTime?.local),act=hm(best(x)?.local),diff=ms(best(x)?.utc)-ms(x.scheduledTime?.utc);
+  const cls=act?(diff>60000?"late":"early"):"";const term=[x.terminal?t("term")+" "+x.terminal:"",x.gate?t("gate")+" "+x.gate:""].filter(Boolean).join(" · ");
+  const ti=act&&act!==sch?`<span class="t ${cls}">${act}</span><s>${sch}</s>`:`<span class="t ${cls}">${act||sch||"--:--"}</span>`;
+  return`<div class="end ${r?"r":""}">${r?ti+`<span class="c">${esc(x.airport?.iata||"")}</span>`:`<span class="c">${esc(x.airport?.iata||"")}</span>`+ti}<span class="term">${esc(term)}</span></div>`};
+ const du=(ms(a.scheduledTime?.utc)-ms(d.scheduledTime?.utc))/60000;const dur=du>0?(lang==="ar"?`${Math.floor(du/60)} س ${du%60} د`:`${Math.floor(du/60)}h ${du%60}m`):"";
+ const cs=g.cs.length?`<button type="button" class="cs" data-cs="${idx}" aria-expanded="false">${esc(t("partners")(g.cs.length))} ▾</button>`:"";
+ const box=g.cs.length?`<div class="csbox" id="cs-${idx}"><div class="p">${g.cs.map(c=>`<span>${esc(alName(c.alc,c.name))} · ${esc(c.no)}</span>`).join("")}</div>${esc(t("csNote"))}</div>`:"";
+ return`<div class="row"><div class="al"><div class="logo" style="background:${esc(col)}">${esc(g.op.alc)}</div><div><b>${esc(alName(g.op.alc,g.op.name))}</b><span class="chip">${esc(g.op.no)}</span>${g.model?`<span class="chip" style="margin-inline-start:4px">${esc(g.model)}</span>`:""}${cs}</div></div>
+ <div class="trip">${end(d,0)}<div class="line"><span>${esc(dur)}</span></div>${end(a,1)}</div><span class="st s-${s}">${esc(t("L")[s][0])}</span>${box}</div>`;
+}
+function draw(){
+ $("#rTitle").textContent=ctx.title;$("#rSub").textContent=ctx.sub;
+ $("#dirSeg").hidden=!ctx.dirSeg;
+ for(const b of $("#dirSeg").querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.dir===dir);
+ filtersUI();
+ const side=g=>ctx.kind==="route"||dir==="Departure"?g.dep:g.arr;
+ const rows=data.filter(g=>(!F.al.size||F.al.has(g.op.alc))&&(!F.st.size||F.st.has(status(g)))&&(!F.te.size||F.te.has(side(g)?.terminal)))
+  .sort((x,y)=>ms(side(x)?.scheduledTime?.utc)-ms(side(y)?.scheduledTime?.utc));
+ const n=new Date();$("#rMeta").textContent=`${t("count")(rows.length)} · ${t("lastUpd")}: ${n.toLocaleTimeString(lang==="ar"?"ar-EG-u-nu-latn":"en-GB",{hour:"2-digit",minute:"2-digit"})}`;
+ $("#board").innerHTML=`<div class="board">${rows.length?rows.map(g=>rowHTML(g,data.indexOf(g))).join(""):`<div class="empty">${esc(t("none"))}</div>`}</div>`;
+}
+
+/* ---------- demo data (4 Dec, from real boards) ---------- */
+const DT="2026-12-04";
+const mk=(no,alc,from,to,sd,sa,rd,ra,st,tf,tt,cs,model)=>{const z=(t,o)=>t?{local:`${DT} ${t}${o}`,utc:new Date(Date.parse(`${DT}T${t}:00${o}`)).toISOString().replace("T"," ").slice(0,16)+"Z"}:null;
+ const off=c=>({CAI:"+02:00",BEY:"+02:00",ELQ:"+03:00",MCT:"+04:00",DMM:"+03:00",ASW:"+02:00",JED:"+03:00",MJI:"+02:00",IST:"+03:00",MXP:"+01:00",CMN:"+01:00"}[c]||"+02:00");
+ const base={number:no,airline:{iata:alc},status:st,aircraft:{model:model||""},departure:{airport:{iata:from},scheduledTime:z(sd,off(from)),revisedTime:z(rd,off(from)),terminal:tf},arrival:{airport:{iata:to},scheduledTime:z(sa,off(to)),revisedTime:z(ra,off(to)),terminal:tt}};
+ return[base,...(cs||[]).map(c=>({...base,number:c,airline:{iata:c.slice(0,2)},codeshareStatus:"IsCodeshared"}))]};
+const DEMO=[
+ ...mk("MS 709","MS","CAI","BEY","07:45","09:15","07:45","09:15","Arrived","3","",["AC 2897","SM 8709"],"Airbus A320"),
+ ...mk("ME 303","ME","CAI","BEY","10:35","11:55","10:34","12:20","Arrived","2","","","Airbus A321neo"),
+ ...mk("ME 305","ME","CAI","BEY","14:10","15:30","14:03","15:22","Arrived","2","","","Airbus A321neo"),
+ ...mk("MS 711","MS","CAI","BEY","17:30","19:00","17:30","19:00","Arrived","3","",["AC 2867","SM 8711"],"Boeing 737-800"),
+ ...mk("ME 307","ME","CAI","BEY","20:45","22:05","20:55","22:23","EnRoute","2","","","Airbus A320"),
+ ...mk("MS 490","MS","CAI","ELQ","18:00","21:00","17:55","21:00","Arrived","3","","","Boeing 737-800"),
+ ...mk("WY 406","WY","CAI","MCT","18:05","23:45","18:09","23:52","EnRoute","2","","","Boeing 737 MAX 8"),
+ ...mk("SM 433","SM","CAI","DMM","18:10","21:55","18:10","22:25","Landed","S","I","","Airbus A320neo"),
+ ...mk("SM 135","SM","CAI","ASW","18:20","19:40","","","Expected","3","","","Embraer 170"),
+ ...mk("NE 140","NE","CAI","ELQ","18:25","21:25","18:25","21:25","Landed","3","","","Airbus A320"),
+ ...mk("MS 669","MS","CAI","JED","18:30","21:40","18:28","21:40","Landed","S","1","","Boeing 787-9"),
+ ...mk("MS 706","MS","CAI","MXP","19:00","23:45","18:55","23:45","EnRoute","3","1",["A3 1706","TK 7706"],"Airbus A320neo"),
+ ...mk("MS 861","MS","CAI","CMN","19:15","22:45","19:15","22:45","EnRoute","3","1",["AT 9861","LO 4861"],"Boeing 737-800"),
+ ...mk("MS 822","MS","MJI","CAI","18:40","21:20","18:58","21:20","Arrived","","3","","Airbus A220-300"),
+ ...mk("MS 736","MS","IST","CAI","18:50","20:05","18:55","20:05","Arrived","","3",["TK 6736","A3 2736","LH 5736"],"Airbus A321neo")];
+const demoFids=(ap,direction)=>DEMO.filter(f=>(direction==="Departure"?f.departure:f.arrival).airport.iata===ap).map(f=>{const o=structuredClone(f);if(direction==="Departure")delete o.departure.airport;else delete o.arrival.airport;return o});
+const demoFlight=no=>DEMO.filter(f=>f.number.replace(/\s+/g,"")===no&&f.codeshareStatus!=="IsCodeshared");
+
+/* ---------- language ---------- */
+function setLang(l){
+ lang=l;store.set("lang",l);document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
+ $("#langBtn").textContent=l==="ar"?"English":"العربية";
+ for(const el of document.querySelectorAll("[data-t]"))el.textContent=t(el.dataset.t);
+ $("#legend").innerHTML=["ontime","delayed","departed","inair","landed","arrived","cancelled","unknown"].map(s=>`<div><span class="st s-${s}">${esc(t("L")[s][0])}</span><span>${esc(t("L")[s][1])}</span></div>`).join("");
+ const vals={};for(const el of $("#form").querySelectorAll("input,select"))if(el.id)vals[el.id]=el.value;
+ drawForm();for(const[k,v]of Object.entries(vals)){const el=document.getElementById(k);if(el&&el.tagName!=="SELECT"&&!/^f(Al|Ap|From|To)$/.test(k))el.value=v;else if(el&&el.tagName==="SELECT")el.value=v;else if(el){const c=k==="fAl"?parseAirline(v):parseAirport(v);el.value=c?(k==="fAl"?alName(c)+" ("+c+")":apLong(c)):v}}
+ if(!$("#results").hidden)run();
+}
+
+/* ---------- events ---------- */
+$("#form").addEventListener("submit",run);
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;store.set("tab",tab);drawForm()});
+$("#langBtn").onclick=()=>setLang(lang==="ar"?"en":"ar");
+$("#dirSeg").addEventListener("click",e=>{const b=e.target.closest("[data-dir]");if(!b)return;dir=b.dataset.dir;F={al:new Set(),st:new Set(),te:new Set()};loadBoard()});
+document.addEventListener("click",e=>{
+ const op=e.target.closest("[data-dd]");
+ for(const m of document.querySelectorAll(".menu"))if(!op||m.id!=="m-"+op.dataset.dd)if(!e.target.closest(".menu"))m.classList.remove("on");
+ if(op){$("#m-"+op.dataset.dd).classList.toggle("on");return}
+ const c=e.target.closest("[data-clr]");if(c){F[c.dataset.clr].clear();draw();return}
+ const cs=e.target.closest("[data-cs]");if(cs){const b=$("#cs-"+cs.dataset.cs);b.classList.toggle("on");cs.setAttribute("aria-expanded",b.classList.contains("on"))}
+});
+$("#filters").addEventListener("change",e=>{
+ const x=e.target;if(x.dataset.all){F[x.dataset.all].clear()}else if(x.dataset.k){x.checked?F[x.dataset.k].add(x.value):F[x.dataset.k].delete(x.value)}else return;
+ const open=x.closest(".menu").id;draw();$("#"+open)?.classList.add("on");
+});
+$("#filters").addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;const q=e.target.value.toLowerCase();for(const l of e.target.closest(".menu").querySelectorAll("label[data-l]"))l.hidden=!l.dataset.l.includes(q)});
+const dlg=$("#dlg");
+$("#keyBtn").onclick=()=>{$("#keyIn").value=key;dlg.classList.add("on");$("#keyIn").focus()};
+$("#keyCancel").onclick=()=>dlg.classList.remove("on");
+$("#keySave").onclick=()=>{key=$("#keyIn").value.trim();store.set("key",key);dlg.classList.remove("on");run()};
+$("#keyClear").onclick=()=>{key="";store.set("key","");dlg.classList.remove("on");run()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){dlg.classList.remove("on");for(const m of document.querySelectorAll(".menu"))m.classList.remove("on")}});
+
+setLang(lang);
+run();
+}
+</script>
+</body>
