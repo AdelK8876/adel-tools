@@ -109,6 +109,20 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 .prev-en{color:var(--blue);font-weight:600;background:#eff6ff;padding:2px 9px;border-radius:5px}
 .prev-ar{color:#059669;font-weight:600;background:#f0fdf4;padding:2px 9px;border-radius:5px;font-family:'Segoe UI',sans-serif;direction:rtl;unicode-bidi:embed}
 .cur-preview-label{font-size:10px;color:var(--muted)}
+/* ── PNR / PASSENGER ROWS / SIGNATURE ── */
+.field-group input.upper{text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+.pax-block{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.pax-block .pax-title{font-size:11.5px;font-weight:600;color:var(--text)}
+.pax-row{display:grid;grid-template-columns:22px 1.7fr 120px 1.3fr;gap:8px;align-items:center}
+.pax-row.pax-head span{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pax-row .pax-no{font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+.pax-row input,.pax-row select{padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:12.5px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;background:#fff;color:var(--text);min-width:0;transition:border-color .15s}
+.pax-row input:focus,.pax-row select:focus{border-color:var(--blue)}
+.sig-area{margin-top:14px;padding:12px 14px;border:1.5px dashed var(--border);border-radius:8px;background:#fff}
+.sig-area summary{font-size:11.5px;font-weight:700;color:var(--navy);cursor:pointer}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sig-grid input{padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:12.5px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%}
+.sig-grid label{font-size:11px;font-weight:600;display:flex;flex-direction:column;gap:4px}
 </style>
 </head>
 <body>
@@ -120,12 +134,12 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
     <div class="sub">Travel Agency · Customer Service</div>
   </div>
   <nav id="sb-nav">
-    <div class="nav-section">One Way Bookings</div>
+    <div class="nav-section">Failed Bookings</div>
     <div class="nav-btn" onclick="showTemplate('ow-normal')" id="nav-ow-normal">
       <div class="nb-icon" style="background:#fef3c7">✈️</div>
       <div class="nb-text">
-        <div class="nb-title">Booking Failed — One Way</div>
-        <div class="nb-sub">Automatic refund</div>
+        <div class="nb-title">Booking Failed</div>
+        <div class="nb-sub">One Way or Round Trip · automatic refund</div>
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
@@ -154,6 +168,14 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       <div class="nb-text">
         <div class="nb-title">Extra Baggage Failed</div>
         <div class="nb-sub">Baggage refund</div>
+        <span class="nb-badge">EN + AR</span>
+      </div>
+    </div>
+    <div class="nav-btn" onclick="showTemplate('bag-confirmed')" id="nav-bag-confirmed">
+      <div class="nb-icon" style="background:#dcfce7">🧳</div>
+      <div class="nb-text">
+        <div class="nb-title">Additional Baggage</div>
+        <div class="nb-sub">Extra baggage added · short confirmation</div>
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
@@ -186,6 +208,14 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
         <span class="nb-badge">EN + AR</span>
       </div>
     </div>
+    <div class="nav-btn" onclick="showTemplate('change-confirmed')" id="nav-change-confirmed">
+      <div class="nb-icon" style="background:#dbeafe">🔁</div>
+      <div class="nb-text">
+        <div class="nb-title">Change Confirmed</div>
+        <div class="nb-sub">Voluntary change · new PNR & new tickets</div>
+        <span class="nb-badge">EN + AR</span>
+      </div>
+    </div>
 
     <div class="nav-section">Change & Cancel</div>
     <div class="nav-btn" onclick="showTemplate('change-cancel')" id="nav-change-cancel">
@@ -197,13 +227,13 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
       </div>
     </div>
 
-    <div class="nav-section">Supplier Emails</div>
-    <div class="nav-btn" onclick="showTemplate('aggregator-pending')" id="nav-aggregator-pending">
+    <div class="nav-section">Ticket Status</div>
+    <div class="nav-btn" onclick="showTemplate('ticket-status')" id="nav-ticket-status">
       <div class="nb-icon" style="background:#fef9c3">⏳</div>
       <div class="nb-text">
-        <div class="nb-title">Pending Issuance Follow-Up</div>
-        <div class="nb-sub">Email to supplier</div>
-        <span class="nb-badge">EN Only</span>
+        <div class="nb-title">Ticket Not Issued Yet</div>
+        <div class="nb-sub">Inform the customer about his ticket</div>
+        <span class="nb-badge">EN + AR</span>
       </div>
     </div>
 
@@ -243,8 +273,8 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 const TEMPLATES = {
 
   'ow-normal': {
-    title: 'Booking Failed — One Way',
-    desc: 'Booking could not be confirmed · automatic refund',
+    title: 'Booking Failed',
+    desc: 'One Way or Round Trip · booking could not be confirmed · automatic refund',
     icon: '✈️',
     iconBg: '#fef3c7',
     fields: [
@@ -385,6 +415,44 @@ ${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 نحن في خدمتكم دائمًا.`; }
   },
 
+  'bag-confirmed': {
+    title: 'Additional Baggage',
+    desc: 'Short confirmation when the customer buys extra baggage',
+    icon: '🧳',
+    iconBg: '#dcfce7',
+    fields: [
+      {id:'ref',   label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'pnr',   label:'Airline PNR (optional)', ph:'DH3XJR', req:false, upper:true, max:10},
+      {id:'route', label:'Route', ph:'CAI → BEY', req:true, hint:'Also used in the subject line'},
+      {id:'bags',  label:'Baggage Added', ph:'1 piece · 23 kg', req:true},
+      {id:'name',  label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, full:true, hint:'Leave blank to use "Dear Valued Customer"'},
+    ],
+    en(v){ const has=x=>!x.startsWith('[');
+      return `Subject: Additional Baggage – ${v.route} – Ref: ${v.ref}
+
+${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
+
+Your additional baggage has been added to your booking successfully.
+
+Booking Reference : ${v.ref}${has(v.pnr)?'\nAirline PNR       : '+v.pnr:''}
+Route             : ${v.route}
+Baggage           : ${v.bags}
+
+We wish you a pleasant journey.`; },
+    ar(v){ const has=x=>!x.startsWith('[');
+      return `الموضوع: أمتعة إضافية – ${v.route} – رقم الحجز: ${v.ref}
+
+${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
+
+تمت إضافة الأمتعة الإضافية إلى حجزك بنجاح.
+
+رقم الحجز                        : ${v.ref}${has(v.pnr)?'\nرقم الحجز لدى شركة الطيران (PNR) : '+v.pnr:''}
+المسار                           : ${v.route}
+الأمتعة                          : ${v.bags}
+
+نتمنى لك رحلة سعيدة.`; }
+  },
+
   'paylink': {
     title: 'Payment Link',
     desc: 'Secure payment link with validity time',
@@ -487,58 +555,90 @@ ${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
 
   'booking-confirmed': {
     title: 'Booking Confirmed',
-    desc: 'Confirmation with Booking Reference, Airline PNR, flight and up to 3 tickets',
+    desc: 'Booking Reference, Airline PNR, flight and up to 9 passengers with tickets',
     icon: '✅',
     iconBg: '#dcfce7',
-    fields: [
-      {id:'ref',     label:'Booking Reference', ph:'ABC123XYZ', req:true},
-      {id:'pnr',     label:'Airline PNR', ph:'DH3XJR', req:true, hint:'The code the customer uses on the airline website'},
-      {id:'flight',  label:'Flight Details (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026 · 07:45', req:false},
-      {id:'name',    label:'Passenger Name 1', ph:'MR. JOHN DOE', req:true, hint:'Full name as on ticket'},
-      {id:'ticket',  label:'Ticket Number 1', ph:'077-1234567890', req:true},
-      {id:'name2',   label:'Passenger Name 2 (optional)', ph:'MRS. JANE DOE', req:false},
-      {id:'ticket2', label:'Ticket Number 2 (optional)', ph:'077-1234567891', req:false},
-      {id:'name3',   label:'Passenger Name 3 (optional)', ph:'MSTR. JOHN DOE JR', req:false},
-      {id:'ticket3', label:'Ticket Number 3 (optional)', ph:'077-1234567892', req:false},
-    ],
-    en(v){ const has=x=>!x.startsWith('[');
-      let t=`• ${v.name} – Ticket: ${v.ticket}`;
-      if(has(v.name2)&&has(v.ticket2))t+=`\n• ${v.name2} – Ticket: ${v.ticket2}`;
-      if(has(v.name3)&&has(v.ticket3))t+=`\n• ${v.name3} – Ticket: ${v.ticket3}`;
+    fields: paxFields({ticketReq:true}),
+    en(v){ const has=x=>!x.startsWith('[');const many=v.pax.length>1;
       return `Subject: Booking Confirmation – Ref: ${v.ref}
 
-Dear ${has(v.name2)?'Valued Customer':v.name},
+${greetPax(v,'en')}
 
-Thank you for booking with us. We are pleased to confirm that your booking is complete and your ticket${has(v.name2)?'s have':' has'} been issued.
+Thank you for booking with us. We are pleased to confirm that your booking is complete and your ticket${many?'s have':' has'} been issued.
 
 Booking Reference : ${v.ref}
 Airline PNR       : ${v.pnr}${has(v.flight)?'\nFlight            : '+v.flight:''}
+Passengers        : ${paxQty(v,'en')}
 
-Passenger${has(v.name2)?'s':''} & ticket${has(v.name2)?'s':''}:
-${t}
+Passenger${many?'s':''} & ticket${many?'s':''}:
+${paxList(v.pax,'en',true)}
 
-Your e-ticket is attached to this email. You can also use the Airline PNR to view your booking, choose seats or check in on the airline's website.
+Your e-ticket${many?'s are':' is'} attached to this email. You can also use the Airline PNR to view your booking, choose seats or check in on the airline's website.
 
 If you have any questions about your booking, please don't hesitate to reach out.
 
 We wish you a pleasant journey.`; },
-    ar(v){ const has=x=>!x.startsWith('[');
-      let t=`• ${v.name} – رقم التذكرة: ${v.ticket}`;
-      if(has(v.name2)&&has(v.ticket2))t+=`\n• ${v.name2} – رقم التذكرة: ${v.ticket2}`;
-      if(has(v.name3)&&has(v.ticket3))t+=`\n• ${v.name3} – رقم التذكرة: ${v.ticket3}`;
+    ar(v){ const has=x=>!x.startsWith('[');const many=v.pax.length>1;
       return `الموضوع: تأكيد الحجز – رقم الحجز: ${v.ref}
 
-${has(v.name2)?'عزيزي العميل،':`عزيزي/عزيزتي ${v.name}،`}
+${greetPax(v,'ar')}
 
-نشكرك على الحجز معنا. يسعدنا تأكيد اكتمال حجزك وإصدار ${has(v.name2)?'التذاكر':'التذكرة'} بنجاح.
+نشكرك على الحجز معنا. يسعدنا تأكيد اكتمال حجزك وإصدار ${many?'التذاكر':'التذكرة'} بنجاح.
 
-رقم الحجز                     : ${v.ref}
-رقم الحجز لدى شركة الطيران (PNR) : ${v.pnr}${has(v.flight)?'\nالرحلة                         : '+v.flight:''}
+رقم الحجز                        : ${v.ref}
+رقم الحجز لدى شركة الطيران (PNR) : ${v.pnr}${has(v.flight)?'\nالرحلة                           : '+v.flight:''}
+عدد المسافرين                    : ${paxQty(v,'ar')}
 
-${has(v.name2)?'المسافرون والتذاكر':'المسافر والتذكرة'}:
-${t}
+${many?'المسافرون والتذاكر':'المسافر والتذكرة'}:
+${paxList(v.pax,'ar',true)}
 
-تجد تذكرتك الإلكترونية مرفقة بهذه الرسالة. ويمكنك أيضًا استخدام رقم الحجز لدى شركة الطيران (PNR) لعرض حجزك أو اختيار المقاعد أو إتمام إجراءات السفر عبر موقع شركة الطيران.
+تجد ${many?'التذاكر الإلكترونية مرفقة':'تذكرتك الإلكترونية مرفقة'} بهذه الرسالة. ويمكنك أيضًا استخدام رقم الحجز لدى شركة الطيران (PNR) لعرض حجزك أو اختيار المقاعد أو إتمام إجراءات السفر عبر موقع شركة الطيران.
+
+إذا كان لديك أي استفسار بخصوص حجزك، فلا تتردد في التواصل معنا.
+
+نتمنى لك رحلة سعيدة.`; }
+  },
+
+  'change-confirmed': {
+    title: 'Change Confirmed',
+    desc: 'Voluntary change done at the customer\'s request · new flight, new PNR and new tickets',
+    icon: '🔁',
+    iconBg: '#dbeafe',
+    fields: paxFields({ticketReq:true, newPnr:true}),
+    en(v){ const has=x=>!x.startsWith('[');const many=v.pax.length>1;
+      return `Subject: Change Confirmation – Ref: ${v.ref}
+
+${greetPax(v,'en')}
+
+As requested, your booking has been changed successfully and your new ticket${many?'s have':' has'} been issued. Please find your new details below.
+
+Booking Reference : ${v.ref}
+New Airline PNR   : ${v.pnr}${has(v.flight)?'\nNew Flight        : '+v.flight:''}
+Passengers        : ${paxQty(v,'en')}
+
+Passenger${many?'s':''} & new ticket${many?'s':''}:
+${paxList(v.pax,'en',true)}
+
+Your new e-ticket${many?'s are':' is'} attached to this email. Please use only these new details, as the previous ticket${many?'s are':' is'} no longer valid.
+
+If you have any questions about your booking, please don't hesitate to reach out.
+
+We wish you a pleasant journey.`; },
+    ar(v){ const has=x=>!x.startsWith('[');const many=v.pax.length>1;
+      return `الموضوع: تأكيد تعديل الحجز – رقم الحجز: ${v.ref}
+
+${greetPax(v,'ar')}
+
+بناءً على طلبك، تم تعديل حجزك بنجاح وإصدار ${many?'التذاكر الجديدة':'التذكرة الجديدة'}. تجد التفاصيل الجديدة أدناه.
+
+رقم الحجز                              : ${v.ref}
+رقم الحجز الجديد لدى شركة الطيران (PNR) : ${v.pnr}${has(v.flight)?'\nالرحلة الجديدة                         : '+v.flight:''}
+عدد المسافرين                          : ${paxQty(v,'ar')}
+
+${many?'المسافرون والتذاكر الجديدة':'المسافر والتذكرة الجديدة'}:
+${paxList(v.pax,'ar',true)}
+
+تجد ${many?'التذاكر الإلكترونية الجديدة مرفقة':'التذكرة الإلكترونية الجديدة مرفقة'} بهذه الرسالة. يرجى استخدام هذه التفاصيل الجديدة فقط، إذ إن ${many?'التذاكر السابقة لم تعد صالحة':'التذكرة السابقة لم تعد صالحة'}.
 
 إذا كان لديك أي استفسار بخصوص حجزك، فلا تتردد في التواصل معنا.
 
@@ -553,17 +653,18 @@ ${t}
     hasSub: true,
     subs: ['Flight Change', 'Cancellation'],
     fields: [
-      {id:'name',    label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
-      {id:'ref',     label:'Booking Reference', ph:'ABC123XYZ', req:true},
-      {id:'contact', label:'How to Contact Us (optional)', ph:'+20 2 1234 5678 or live chat on our website', req:false},
-      {id:'hours',   label:'Support Hours (optional)', ph:'24/7', req:false},
+      ...paxFields({ticketReq:false, pnrReq:false}),
+      {id:'contact', label:'How to Contact Us (optional)', ph:'+961 6 123 456 or WhatsApp', req:false},
+      {id:'hours',   label:'Support Hours (optional)', ph:'Mon–Sat · 9:00–18:00', req:false},
     ],
     en(v, sub){ const has=x=>!x.startsWith('[');const ch=sub!==1;
       return `Subject: Your ${ch?'Change':'Cancellation'} Request – Ref: ${v.ref}
 
-${has(v.name)?`Dear ${v.name},`:'Dear Valued Customer,'}
+${greetPax(v,'en')}
 
-Thank you for contacting us about ${ch?'changing':'cancelling'} your booking (Ref: ${v.ref}).
+Thank you for contacting us about ${ch?'changing':'cancelling'} your booking.
+
+Booking Reference : ${v.ref}${has(v.pnr)?'\nAirline PNR       : '+v.pnr:''}${has(v.flight)?'\nFlight            : '+v.flight:''}${v.pax.length?'\nPassengers        : '+paxQty(v,'en'):''}${v.pax.length?'\n\n'+paxList(v.pax,'en',false):''}
 
 For your security, ${ch?'changes':'cancellations'} can only be processed after we verify your identity, so please contact our support team directly${has(v.contact)?':\n\n📞 '+v.contact:'.'}${has(v.hours)?`\n🕒 Available: ${v.hours}`:''}
 
@@ -575,9 +676,11 @@ We remain at your service and look forward to assisting you.`; },
     ar(v, sub){ const has=x=>!x.startsWith('[');const ch=sub!==1;
       return `الموضوع: طلب ${ch?'تعديل':'إلغاء'} الحجز – رقم الحجز: ${v.ref}
 
-${has(v.name)?`عزيزي/عزيزتي ${v.name}،`:'عزيزي العميل،'}
+${greetPax(v,'ar')}
 
-شكرًا لتواصلك معنا بخصوص ${ch?'تعديل':'إلغاء'} حجزك (رقم الحجز: ${v.ref}).
+شكرًا لتواصلك معنا بخصوص ${ch?'تعديل':'إلغاء'} حجزك.
+
+رقم الحجز                        : ${v.ref}${has(v.pnr)?'\nرقم الحجز لدى شركة الطيران (PNR) : '+v.pnr:''}${has(v.flight)?'\nالرحلة                           : '+v.flight:''}${v.pax.length?'\nعدد المسافرين                    : '+paxQty(v,'ar'):''}${v.pax.length?'\n\n'+paxList(v.pax,'ar',false):''}
 
 حفاظًا على أمان حجزك، لا يمكن تنفيذ طلبات ${ch?'التعديل':'الإلغاء'} إلا بعد التحقق من هويتك، لذا يرجى التواصل مع فريق الدعم مباشرةً${has(v.contact)?':\n\n📞 '+v.contact:'.'}${has(v.hours)?`\n🕒 أوقات العمل: ${v.hours}`:''}
 
@@ -588,57 +691,87 @@ ${ch?'سيتحقق فريقنا من الرحلات المتاحة ومن أي �
 نحن في خدمتكم دائمًا.`; }
   },
 
-  'aggregator-pending': {
-    title: 'Supplier Follow-Up — Pending Issuance',
-    desc: 'English only · follow-up email to a supplier when a ticket is still not issued',
+  'ticket-status': {
+    title: 'Ticket Not Issued Yet',
+    desc: 'Inform the customer that the ticket is not issued yet, and why · good for a WhatsApp screenshot',
     icon: '⏳',
     iconBg: '#fef9c3',
     fields: [
-      {id:'supplier', label:'Supplier Name', ph:'Supplier Support Team', req:true},
-      {id:'ref',      label:'Case / Booking Reference', ph:'CASE-20261204-001', req:true},
-      {id:'pnr',      label:'PNR (optional)', ph:'DH3XJR', req:false},
-      {id:'since',    label:'Pending For', ph:'more than 2 hours', req:true},
-      {id:'dep',      label:'Passenger Departure (optional)', ph:'10 Dec 2026 · 07:45', req:false, hint:'Adds urgency when the flight is close'},
-      {id:'agent',    label:'Your Name (optional)', ph:'Adel', req:false},
+      {id:'ref',    label:'Booking Reference', ph:'ABC123XYZ', req:true},
+      {id:'pnr',    label:'Airline PNR (optional)', ph:'DH3XJR', req:false, upper:true, max:10, hint:'6-character airline code (room for up to 10)'},
+      {id:'flight', label:'Flight Details (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026 · 07:45', req:false},
+      {id:'qty',    label:'Passenger Quantity (optional)', ph:'2 Adults, 1 Child', req:false},
+      {id:'trip',   label:'Trip Details', ph:'Cairo → Beirut → Cairo · 10 Dec – 20 Dec 2026', req:true, full:true},
+      {id:'reason', label:'Reason', type:'select', full:true, options:[
+        {v:'declined', l:'Online payment was declined'},
+        {v:'office',   l:'Customer is coming to pay at the office'},
+        {v:'confirm',  l:'Waiting for payment confirmation'},
+        {v:'other',    l:'Other (write it below)'},
+      ]},
+      {id:'reason_other', label:'Other Reason (optional)', ph:'Write the reason in the customer\'s language', req:false, full:true, hint:'Used only when "Other" is selected'},
     ],
     en(v){ const has=x=>!x.startsWith('[');
-      return `Subject: Urgent Follow-Up: Pending Issuance – Ref: ${v.ref}
+      const R={
+        declined:['Your online payment was declined.','Please try the payment again, or contact us so we can arrange another payment method.'],
+        office:['We are waiting for your payment at our office.','As soon as we receive your payment, we will issue your ticket right away.'],
+        confirm:['We are waiting for the payment confirmation.','Once the payment is confirmed, we will issue your ticket and send it to you.'],
+        other:[has(v.reason_other)?v.reason_other:'[Reason]','We will keep you updated and send you your ticket as soon as it is issued.'],
+      }[v.reason]||['[Reason]',''];
+      return `Subject: Your Ticket Status – Ref: ${v.ref}
 
-Dear ${v.supplier},
+Dear Valued Customer,
 
-I hope this message finds you well.
+We would like to update you on your booking. Your booking is on hold, but your ticket has not been issued yet.
 
-I am following up on the case below, which has been pending issuance for ${v.since}, beyond the expected processing time.
+Booking Reference : ${v.ref}${has(v.pnr)?'\nAirline PNR       : '+v.pnr:''}${has(v.flight)?'\nFlight            : '+v.flight:''}${has(v.qty)?'\nPassengers        : '+v.qty:''}
+Trip Details      : ${v.trip}
 
-Reference : ${v.ref}${has(v.pnr)?'\nPNR       : '+v.pnr:''}${has(v.dep)?'\nDeparture : '+v.dep:''}
+Reason : ${R[0]}
 
-Could you kindly check and update us on:
-- The current status of the case
-- The expected time of issuance
-- Any issue causing the delay
+${R[1]}
+Please note that the fare and seats are not guaranteed until the ticket is issued.
 
-${has(v.dep)?'As the departure is approaching, your prompt response is highly appreciated.':'Your prompt response is highly appreciated.'}
+We remain at your service and look forward to assisting you.`; },
+    ar(v){ const has=x=>!x.startsWith('[');
+      const R={
+        declined:['تم رفض عملية الدفع الإلكتروني.','يرجى إعادة محاولة الدفع، أو التواصل معنا لترتيب وسيلة دفع أخرى.'],
+        office:['بانتظار سدادك للمبلغ في مكتبنا.','فور استلامنا للمبلغ، سنقوم بإصدار تذكرتك مباشرةً.'],
+        confirm:['بانتظار تأكيد عملية الدفع.','بمجرد تأكيد الدفع، سنصدر تذكرتك ونرسلها إليك.'],
+        other:[has(v.reason_other)?v.reason_other:'[السبب]','سنبقيك على اطلاع ونرسل إليك تذكرتك فور إصدارها.'],
+      }[v.reason]||['[السبب]',''];
+      return `الموضوع: حالة تذكرتك – رقم الحجز: ${v.ref}
 
-Best regards${has(v.agent)?',\n'+v.agent:''}`; },
-    ar(v){ return TEMPLATES['aggregator-pending'].en(v); }
+عزيزي العميل،
+
+نود إطلاعك على آخر مستجدات حجزك. حجزك محفوظ حاليًا، لكن لم يتم إصدار التذكرة بعد.
+
+رقم الحجز                        : ${v.ref}${has(v.pnr)?'\nرقم الحجز لدى شركة الطيران (PNR) : '+v.pnr:''}${has(v.flight)?'\nالرحلة                           : '+v.flight:''}${has(v.qty)?'\nعدد المسافرين                    : '+v.qty:''}
+تفاصيل الرحلة                    : ${v.trip}
+
+السبب : ${R[0]}
+
+${R[1]}
+يرجى العلم بأن السعر والمقاعد غير مضمونة إلى حين إصدار التذكرة.
+
+نحن في خدمتكم دائمًا.`; }
   },
 
   'schedule-change': {
     title: 'Involuntary Schedule Change',
-    desc: 'Airline-initiated time or flight change · original vs new schedule · customer options',
+    desc: 'Airline changed the flight details · original vs new flight · customer options',
     icon: '🔔',
     iconBg: '#ede9fe',
     fields: [
-      {id:'name',      label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, hint:'Leave blank to use "Dear Valued Customer"'},
       {id:'ref',       label:'Booking Reference', ph:'ABC123XYZ', req:true},
       {id:'airline',   label:'Airline', ph:'EgyptAir', req:true},
-      {id:'route',     label:'Route', ph:'Cairo (CAI) → Beirut (BEY)', req:true},
+      {id:'route',     label:'Route', ph:'Cairo (CAI) → Beirut (BEY)', req:true, full:true},
       {id:'orig_fn',   label:'Original Flight Number', ph:'MS709', req:true},
       {id:'orig_dt',   label:'Original Departure', ph:'Thu, 10 Dec 2026 · 07:45', req:true},
       {id:'new_fn',    label:'New Flight Number (optional)', ph:'MS711', req:false, hint:'Leave blank if the flight number did not change'},
       {id:'new_dt',    label:'New Departure', ph:'Thu, 10 Dec 2026 · 17:30', req:true},
       {id:'new_arr',   label:'New Arrival (optional)', ph:'Thu, 10 Dec 2026 · 19:00', req:false},
-      {id:'deadline',  label:'Reply By (optional)', ph:'Tue, 8 Dec 2026 · 18:00 (Cairo time)', req:false, hint:'Leave blank if there is no deadline'},
+      {id:'deadline',  label:'Reply By (optional)', ph:'Tue, 8 Dec 2026 · 18:00', req:false, hint:'Leave blank if there is no deadline'},
+      {id:'name',      label:'Passenger Name (optional)', ph:'MR. JOHN DOE', req:false, full:true, hint:'Leave blank to use "Dear Valued Customer"'},
     ],
     en(v){
       const has = x => !x.startsWith('[');
@@ -650,23 +783,23 @@ ${greet}
 
 We hope you are doing well.
 
-We would like to inform you that ${v.airline} has changed the schedule of your flight. This change was made by the airline and not by us.
+We would like to inform you that ${v.airline} has changed the details of your flight.
 
 Booking Reference : ${v.ref}
 Route             : ${v.route}
 
-Original schedule
+Original Flight Details
 • Flight    : ${v.orig_fn}
 • Departure : ${v.orig_dt}
 
-New schedule
+New Flight Details
 • Flight    : ${newFn}
 • Departure : ${v.new_dt}${has(v.new_arr) ? '\n• Arrival   : ' + v.new_arr : ''}
 
-Please review the new schedule and let us know which option you prefer:
-1. Accept the new schedule: simply reply to confirm, and your booking will stay as updated.
-2. Change to another flight: we will check the alternative flights the airline can offer you.
-3. Cancel and request a refund: if the new schedule does not suit you, we will check your refund eligibility with the airline.
+Please check the new details and let us know which of the following options you prefer:
+1. Accept the new details: simply reply with "OK, I accept the new details", and your booking will be updated accordingly.
+2. Change to another flight: if the new details don't suit you, we can offer you an alternative flight, depending on what the airline allows.
+3. Cancel the booking: if neither option suits you, we can request a cancellation, depending on the airline's policy. Please note that under the airline's current rules, a full or partial refund is not guaranteed.
 ${has(v.deadline) ? `\nKindly reply by ${v.deadline}, so we can secure your preferred option with the airline.\n` : ''}
 We apologize for any inconvenience this may cause and thank you for your understanding.
 
@@ -676,29 +809,29 @@ We remain at your service and look forward to assisting you.`;
       const has = x => !x.startsWith('[');
       const greet = has(v.name) ? `عزيزي/عزيزتي ${v.name}،` : 'عزيزي العميل،';
       const newFn = has(v.new_fn) ? v.new_fn : v.orig_fn;
-      return `الموضوع: تغيير في جدول الرحلة – رقم الحجز: ${v.ref}
+      return `الموضوع: تغيير في تفاصيل الرحلة – رقم الحجز: ${v.ref}
 
 ${greet}
 
 نأمل أن تكون بخير.
 
-نود إعلامك بأن شركة ${v.airline} قامت بتغيير موعد رحلتك. هذا التغيير صادر من شركة الطيران وليس من جهتنا.
+نود إعلامك بأن شركة ${v.airline} قامت بتغيير تفاصيل رحلتك.
 
 رقم الحجز : ${v.ref}
 المسار    : ${v.route}
 
-الموعد الأصلي
+تفاصيل الرحلة الأصلية
 • رقم الرحلة : ${v.orig_fn}
 • المغادرة   : ${v.orig_dt}
 
-الموعد الجديد
+تفاصيل الرحلة الجديدة
 • رقم الرحلة : ${newFn}
 • المغادرة   : ${v.new_dt}${has(v.new_arr) ? '\n• الوصول     : ' + v.new_arr : ''}
 
-يرجى مراجعة الموعد الجديد وإبلاغنا بالخيار الذي تفضّله:
-1. قبول الموعد الجديد: يكفي الرد علينا بالتأكيد، وسيبقى حجزك على الموعد المحدّث.
-2. التغيير إلى رحلة أخرى: سنتحقق من الرحلات البديلة التي تتيحها شركة الطيران.
-3. الإلغاء وطلب استرداد المبلغ: إذا كان الموعد الجديد لا يناسبك، سنتحقق من أحقيتك في الاسترداد لدى شركة الطيران.
+يرجى مراجعة التفاصيل الجديدة وإبلاغنا بالخيار الذي تفضّله من الخيارات التالية:
+1. قبول التفاصيل الجديدة: يكفي الرد بعبارة "موافق، أقبل التفاصيل الجديدة"، وسيتم تحديث حجزك بناءً عليها.
+2. التغيير إلى رحلة أخرى: إذا كانت التفاصيل الجديدة لا تناسبك، يمكننا أن نعرض عليك رحلة بديلة حسب ما تتيحه شركة الطيران.
+3. إلغاء الحجز: إذا لم يناسبك أي من الخيارين، يمكننا طلب الإلغاء حسب سياسة شركة الطيران، علمًا بأن استرداد المبلغ (كليًا أو جزئيًا) غير مضمون وفق القواعد الحالية لشركة الطيران.
 ${has(v.deadline) ? `\nيرجى الرد قبل ${v.deadline}، حتى نتمكن من تأمين الخيار الذي تفضّله لدى شركة الطيران.\n` : ''}
 نعتذر عن أي إزعاج قد يسببه ذلك، ونشكرك على تفهّمك.
 
@@ -776,6 +909,79 @@ ${retTextAr}
   },
 
 };
+
+// ── PASSENGER HELPERS ────────────────────────────────────────────────────────
+const PAX_AR = {Adult:'بالغ', Child:'طفل', Infant:'رضيع'};
+
+// Shared layout: line 1 Booking Ref | Airline PNR · line 2 Flight | Passenger Qty · then 9 passenger lines
+function paxFields(o){
+  o = o || {};
+  return [
+    {id:'ref',    label:'Booking Reference', ph:'ABC123XYZ', req:true},
+    {id:'pnr',    label:(o.newPnr?'New Airline PNR':'Airline PNR')+(o.pnrReq===false?' (optional)':''), ph:'DH3XJR', req:o.pnrReq!==false, upper:true, max:10, hint:'6-character airline code (room for up to 10)'},
+    {id:'flight', label:(o.newPnr?'New Flight Details':'Flight Details')+' (optional)', ph:'MS709 · Cairo → Beirut · 10 Dec 2026 · 07:45', req:false},
+    {id:'qty',    label:'Passenger Quantity (optional)', ph:'2 Adults, 1 Child', req:false, hint:'Leave blank to count it from the passenger lines'},
+    {id:'pax',    type:'pax', rows:9, ticketReq:!!o.ticketReq, ticketLabel:o.newPnr?'New Ticket Number':'Ticket Number'},
+  ];
+}
+
+function greetPax(v, lang){
+  if (v.pax.length === 1) return lang==='ar' ? `عزيزي/عزيزتي ${v.pax[0].name}،` : `Dear ${v.pax[0].name},`;
+  return lang==='ar' ? 'عزيزي العميل،' : 'Dear Valued Customer,';
+}
+
+function paxQty(v, lang){
+  if (v.qty && !v.qty.startsWith('[')) return v.qty;
+  const c = {Adult:0, Child:0, Infant:0};
+  v.pax.forEach(p => c[p.type]++);
+  const parts = [];
+  if (lang === 'ar') {
+    if (c.Adult)  parts.push(`بالغون: ${c.Adult}`);
+    if (c.Child)  parts.push(`أطفال: ${c.Child}`);
+    if (c.Infant) parts.push(`رضّع: ${c.Infant}`);
+    return parts.join('، ') || '—';
+  }
+  if (c.Adult)  parts.push(`${c.Adult} Adult${c.Adult>1?'s':''}`);
+  if (c.Child)  parts.push(`${c.Child} Child${c.Child>1?'ren':''}`);
+  if (c.Infant) parts.push(`${c.Infant} Infant${c.Infant>1?'s':''}`);
+  return parts.join(', ') || '—';
+}
+
+function paxList(list, lang, ticketReq){
+  if (!list.length) return lang==='ar' ? '[أدخل بيانات المسافرين]' : '[Add passenger details]';
+  return list.map((p, i) => {
+    const type = lang==='ar' ? PAX_AR[p.type] : p.type;
+    let tk = '';
+    if (p.ticket) tk = lang==='ar' ? ` – رقم التذكرة: ${p.ticket}` : ` – Ticket: ${p.ticket}`;
+    else if (ticketReq) tk = lang==='ar' ? ' – رقم التذكرة: [رقم التذكرة]' : ' – Ticket: [Ticket Number]';
+    return `${i+1}. ${p.name} (${type})${tk}`;
+  }).join('\n');
+}
+
+// ── SIGNATURE (saved in this browser) ───────────────────────────────────────
+const SIG_KEY = 'adel-cr-signature';
+const SIG_DEFAULT = {name:'Adel Kaddour', title:'Senior Ticketing & Reservations', phone:'', email:''};
+function loadSig(){
+  try { return Object.assign({}, SIG_DEFAULT, JSON.parse(localStorage.getItem(SIG_KEY) || '{}')); }
+  catch(e){ return Object.assign({}, SIG_DEFAULT); }
+}
+function saveSig(){
+  const s = {};
+  ['name','title','phone','email'].forEach(k => { s[k] = (document.getElementById('sig-'+k)?.value || '').trim(); });
+  try { localStorage.setItem(SIG_KEY, JSON.stringify(s)); } catch(e){}
+  if (lastGeneratedMsg) generateMsg();
+}
+function signatureText(lang){
+  const s = loadSig();
+  const name  = s.name  || SIG_DEFAULT.name;
+  const title = s.title || SIG_DEFAULT.title;
+  const phone = s.phone || (lang==='ar' ? '[رقم هاتف الوكالة]' : '[Agency Phone]');
+  const email = s.email || (lang==='ar' ? '[البريد الإلكتروني للشركة]' : '[Company Email]');
+  return `${lang==='ar' ? 'مع أطيب التحيات،' : 'Best regards,'}
+${name} | ${title}
+📞 ${phone}
+✉️ ${email}`;
+}
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let currentTpl = null;
@@ -855,6 +1061,7 @@ function showTemplate(id) {
             <option value="OMR|ريال عُماني">🇴🇲 ريال عُماني</option>
             <option value="JOD|دينار أردني">🇯🇴 دينار أردني</option>
             <option value="IQD|دينار عراقي">🇮🇶 دينار عراقي</option>
+            <option value="LBP|ليرة لبنانية">🇱🇧 ليرة لبنانية</option>
             </optgroup>
             <optgroup label="── Africa ──">
             <option value="EGP|جنيه مصري">🇪🇬 جنيه مصري</option>
@@ -886,15 +1093,49 @@ function showTemplate(id) {
           <span class="prev-ar" id="prev-ar-${f.id}">AR: —</span>
         </div>
       </div>`;
+    } else if (f.type === 'pax') {
+      html += `<div class="pax-block">
+        <div class="pax-title">Passengers (up to ${f.rows}) ${f.ticketReq ? '<span class="req" style="color:var(--red)">*</span>' : ''}</div>
+        <div class="pax-row pax-head"><span>#</span><span>Passenger Name</span><span>Type</span><span>${f.ticketLabel}${f.ticketReq ? '' : ' (optional)'}</span></div>`;
+      for (let i = 1; i <= f.rows; i++) {
+        html += `<div class="pax-row">
+          <span class="pax-no">${i}</span>
+          <input id="field-${f.id}-name-${i}" type="text" style="text-transform:uppercase" placeholder="${i===1 ? 'MR. JOHN DOE' : ''}" autocomplete="off" onkeydown="if(event.key==='Enter')generateMsg()">
+          <select id="field-${f.id}-type-${i}">
+            <option value="Adult">Adult</option>
+            <option value="Child">Child</option>
+            <option value="Infant">Infant</option>
+          </select>
+          <input id="field-${f.id}-ticket-${i}" type="text" placeholder="${i===1 ? '077-1234567890' : ''}" autocomplete="off" onkeydown="if(event.key==='Enter')generateMsg()">
+        </div>`;
+      }
+      html += `</div>`;
+    } else if (f.type === 'select') {
+      html += `<div class="${cls}">
+        <label>${f.label}</label>
+        <select id="field-${f.id}">${f.options.map(o => `<option value="${o.v}">${o.l}</option>`).join('')}</select>
+        ${f.hint ? `<span class="hint">${f.hint}</span>` : ''}
+      </div>`;
     } else {
       html += `<div class="${cls}">
         <label>${f.label}${f.req ? ' <span class="req">*</span>' : ''}</label>
-        <input id="field-${f.id}" type="text" placeholder="${f.ph || ''}" autocomplete="off" onkeydown="if(event.key==='Enter')generateMsg()">
+        <input id="field-${f.id}" type="text"${f.upper ? ' class="upper"' : ''}${f.max ? ` maxlength="${f.max}"` : ''} placeholder="${f.ph || ''}" autocomplete="off" onkeydown="if(event.key==='Enter')generateMsg()">
         ${f.hint ? `<span class="hint">${f.hint}</span>` : ''}
       </div>`;
     }
   });
+  const sg = loadSig();
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   html += `</div>
+    <details class="sig-area">
+      <summary>✍️ Signature (saved in this browser · added to every message)</summary>
+      <div class="sig-grid">
+        <label>Name<input id="sig-name" value="${esc(sg.name)}" oninput="saveSig()"></label>
+        <label>Title<input id="sig-title" value="${esc(sg.title)}" oninput="saveSig()"></label>
+        <label>Agency Phone<input id="sig-phone" value="${esc(sg.phone)}" placeholder="+961 6 123 456" oninput="saveSig()"></label>
+        <label>Company Email<input id="sig-email" value="${esc(sg.email)}" placeholder="info@agency.com" oninput="saveSig()"></label>
+      </div>
+    </details>
     <button class="gen-btn" onclick="generateMsg()">⚡ Generate Message</button>
   </div>`;
 
@@ -974,14 +1215,28 @@ function generateMsg() {
       const formatted = num.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
       vals[f.id] = code + ' ' + formatted;           // English version
       vals[f.id + '_ar'] = formatted + ' ' + arName; // Arabic version
+    } else if (f.type === 'pax') {
+      const list = [];
+      for (let i = 1; i <= f.rows; i++) {
+        const name = (document.getElementById(`field-${f.id}-name-${i}`)?.value || '').trim().toUpperCase();
+        const ticket = (document.getElementById(`field-${f.id}-ticket-${i}`)?.value || '').trim();
+        const type = document.getElementById(`field-${f.id}-type-${i}`)?.value || 'Adult';
+        if (name) list.push({name, type, ticket});
+      }
+      if (!list.length) allFilled = false;
+      vals[f.id] = list;
+    } else if (f.type === 'select') {
+      vals[f.id] = document.getElementById('field-' + f.id)?.value || f.options[0].v;
     } else {
       const el = document.getElementById('field-' + f.id);
-      const v = el?.value.trim() || '';
+      let v = el?.value.trim() || '';
+      if (f.upper) v = v.toUpperCase();
       if (f.req && !v) allFilled = false;
       vals[f.id] = v || `[${f.label}]`;
     }
   });
-  const msg = currentLang === 'en' ? tpl.en(vals, currentSub) : tpl.ar(vals, currentSub);
+  const msg = (currentLang === 'en' ? tpl.en(vals, currentSub) : tpl.ar(vals, currentSub))
+    + '\n\n' + signatureText(currentLang);
   lastGeneratedMsg = msg;
   const pb = document.getElementById('preview-box');
   if (pb) {
