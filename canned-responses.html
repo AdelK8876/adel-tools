@@ -798,8 +798,8 @@ New Flight Details
 
 Please check the new details and let us know which of the following options you prefer:
 1. Accept the new details: simply reply with "OK, I accept the new details", and your booking will be updated accordingly.
-2. Change to another flight: if the new details don't suit you, we can offer you an alternative flight, depending on what the airline allows.
-3. Cancel the booking: if neither option suits you, we can request a cancellation, depending on the airline's policy. Please note that under the airline's current rules, a full or partial refund is not guaranteed.
+2. Change to another flight: if the new details don't suit you, we can offer you an alternative flight. ⟦(Depending on the airline's rules)⟧
+3. Cancel the booking: if neither option suits you, we can offer the cancellation only. ⟦(Depending on the airline's rules)⟧
 ${has(v.deadline) ? `\nKindly reply by ${v.deadline}, so we can secure your preferred option with the airline.\n` : ''}
 We apologize for any inconvenience this may cause and thank you for your understanding.
 
@@ -830,8 +830,8 @@ ${greet}
 
 يرجى مراجعة التفاصيل الجديدة وإبلاغنا بالخيار الذي تفضّله من الخيارات التالية:
 1. قبول التفاصيل الجديدة: يكفي الرد بعبارة "موافق، أقبل التفاصيل الجديدة"، وسيتم تحديث حجزك بناءً عليها.
-2. التغيير إلى رحلة أخرى: إذا كانت التفاصيل الجديدة لا تناسبك، يمكننا أن نعرض عليك رحلة بديلة حسب ما تتيحه شركة الطيران.
-3. إلغاء الحجز: إذا لم يناسبك أي من الخيارين، يمكننا طلب الإلغاء حسب سياسة شركة الطيران، علمًا بأن استرداد المبلغ (كليًا أو جزئيًا) غير مضمون وفق القواعد الحالية لشركة الطيران.
+2. التغيير إلى رحلة أخرى: إذا كانت التفاصيل الجديدة لا تناسبك، يمكننا أن نعرض عليك رحلة بديلة. ⟦(حسب قواعد شركة الطيران)⟧
+3. إلغاء الحجز: إذا لم يناسبك أي من الخيارين، يمكننا أن نعرض عليك الإلغاء فقط. ⟦(حسب قواعد شركة الطيران)⟧
 ${has(v.deadline) ? `\nيرجى الرد قبل ${v.deadline}، حتى نتمكن من تأمين الخيار الذي تفضّله لدى شركة الطيران.\n` : ''}
 نعتذر عن أي إزعاج قد يسببه ذلك، ونشكرك على تفهّمك.
 
@@ -960,9 +960,9 @@ function paxList(list, lang, ticketReq){
 
 // ── SIGNATURE (saved in this browser) ───────────────────────────────────────
 const SIG_KEY = 'adel-cr-signature';
-const SIG_DEFAULT = {name:'Adel Kaddour', title:'Senior Ticketing & Reservations', phone:'', email:''};
+const SIG_DEFAULT = {name:'Adel Kaddour', title:'Senior Ticket Reservation', phone:'', email:''};
 function loadSig(){
-  try { return Object.assign({}, SIG_DEFAULT, JSON.parse(localStorage.getItem(SIG_KEY) || '{}')); }
+  try { const s = Object.assign({}, SIG_DEFAULT, JSON.parse(localStorage.getItem(SIG_KEY) || '{}')); if (s.title === 'Senior Ticketing & Reservations') s.title = SIG_DEFAULT.title; return s; }
   catch(e){ return Object.assign({}, SIG_DEFAULT); }
 }
 function saveSig(){
@@ -988,6 +988,7 @@ let currentTpl = null;
 let currentSub = 0;
 let currentLang = 'en';
 let lastGeneratedMsg = '';
+let lastGeneratedHtml = '';
 const selectedCurrencies = {}; // stores { fieldId: "CODE|arName" } — reliable fix for RTL select quirks
 
 function showTemplate(id) {
@@ -1237,10 +1238,14 @@ function generateMsg() {
   });
   const msg = (currentLang === 'en' ? tpl.en(vals, currentSub) : tpl.ar(vals, currentSub))
     + '\n\n' + signatureText(currentLang);
-  lastGeneratedMsg = msg;
+  // ⟦...⟧ marks a light-grey remark: grey in the preview and in emails, plain text in WhatsApp
+  lastGeneratedMsg = msg.replace(/[⟦⟧]/g, '');
+  const escHtml = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const greyHtml = escHtml(msg).replace(/⟦([\s\S]*?)⟧/g, '<span style="color:#9ca3af">$1</span>');
+  lastGeneratedHtml = `<div dir="${currentLang==='ar'?'rtl':'ltr'}" style="font-family:Arial,sans-serif;font-size:14px">${greyHtml.replace(/\n/g,'<br>')}</div>`;
   const pb = document.getElementById('preview-box');
   if (pb) {
-    pb.textContent = msg;
+    pb.innerHTML = greyHtml;
     pb.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
     pb.style.fontFamily = currentLang === 'ar' ? "'Segoe UI', 'Arial', sans-serif" : "'Plus Jakarta Sans', sans-serif";
     pb.style.fontSize = currentLang === 'ar' ? '14px' : '13px';
@@ -1250,7 +1255,14 @@ function generateMsg() {
 function copyMessage() {
   const pb = document.getElementById('preview-box');
   if (!pb || pb.querySelector('.preview-placeholder') || !lastGeneratedMsg) return;
-  navigator.clipboard.writeText(lastGeneratedMsg).then(() => {
+  let copyJob;
+  try {
+    copyJob = navigator.clipboard.write([new ClipboardItem({
+      'text/plain': new Blob([lastGeneratedMsg], {type:'text/plain'}),
+      'text/html':  new Blob([lastGeneratedHtml], {type:'text/html'}),
+    })]);
+  } catch (e) { copyJob = Promise.reject(e); }
+  copyJob.catch(() => navigator.clipboard.writeText(lastGeneratedMsg)).then(() => {
     const btn = document.getElementById('copy-btn');
     btn.textContent = '✅ Copied!';
     btn.style.background = '#047857';
