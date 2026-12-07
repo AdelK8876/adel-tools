@@ -797,9 +797,11 @@ New Flight Details
 • Departure : ${v.new_dt}${has(v.new_arr) ? '\n• Arrival   : ' + v.new_arr : ''}
 
 Please check the new details and let us know which of the following options you prefer:
-1. Accept the new details: simply reply with "OK, I accept the new details", and your booking will be updated accordingly.
+1. Accept the new details: if you accept the new details, simply reply with "OK, I accept the new details", and we will update your booking accordingly.
 2. Change to another flight: if the new details don't suit you, we can offer you an alternative flight. ⟦(Depending on the airline's rules)⟧
-3. Cancel the booking: if neither option suits you, we can offer the cancellation only. ⟦(Depending on the airline's rules)⟧
+3. Cancel the booking: if neither option suits you, we can offer the cancellation. ⟦(Depending on the airline's rules)⟧
+
+Please note that we will not make any change to your booking until we receive your decision.
 ${has(v.deadline) ? `\nKindly reply by ${v.deadline}, so we can secure your preferred option with the airline.\n` : ''}
 We apologize for any inconvenience this may cause and thank you for your understanding.
 
@@ -829,9 +831,11 @@ ${greet}
 • المغادرة   : ${v.new_dt}${has(v.new_arr) ? '\n• الوصول     : ' + v.new_arr : ''}
 
 يرجى مراجعة التفاصيل الجديدة وإبلاغنا بالخيار الذي تفضّله من الخيارات التالية:
-1. قبول التفاصيل الجديدة: يكفي الرد بعبارة "موافق، أقبل التفاصيل الجديدة"، وسيتم تحديث حجزك بناءً عليها.
+1. قبول التفاصيل الجديدة: إذا كنت توافق على التفاصيل الجديدة، يكفي الرد بعبارة "موافق، أقبل التفاصيل الجديدة"، وسنقوم بتحديث حجزك بناءً عليها.
 2. التغيير إلى رحلة أخرى: إذا كانت التفاصيل الجديدة لا تناسبك، يمكننا أن نعرض عليك رحلة بديلة. ⟦(حسب قواعد شركة الطيران)⟧
-3. إلغاء الحجز: إذا لم يناسبك أي من الخيارين، يمكننا أن نعرض عليك الإلغاء فقط. ⟦(حسب قواعد شركة الطيران)⟧
+3. إلغاء الحجز: إذا لم يناسبك أي من الخيارين، يمكننا أن نعرض عليك الإلغاء. ⟦(حسب قواعد شركة الطيران)⟧
+
+يرجى العلم بأننا لن نقوم بأي تغيير على حجزك قبل أن نستلم قرارك.
 ${has(v.deadline) ? `\nيرجى الرد قبل ${v.deadline}، حتى نتمكن من تأمين الخيار الذي تفضّله لدى شركة الطيران.\n` : ''}
 نعتذر عن أي إزعاج قد يسببه ذلك، ونشكرك على تفهّمك.
 
