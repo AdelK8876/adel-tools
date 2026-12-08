@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amadeus GDS — Quick Reference</title>
+<style>
+:root{--sb:230px;--navy:#0d1b3e;--red:#005eb8;--amber:#e8940a;--blue:#1d4ed8;--bg:#f5f4f0;--card:#fff;--border:#e0dcd4;--cmd:#12122a;--cmd-t:#e8e6f8;--text:#1a1a1a;--muted:#777;--green:#1e8a4c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+#sb{position:fixed;top:0;left:0;width:var(--sb);height:100vh;background:var(--navy);display:flex;flex-direction:column;overflow:hidden;z-index:100}
+#sb-logo{background:var(--red);padding:14px 16px;flex-shrink:0}
+#sb-logo .brand{color:#fff;font-size:18px;font-weight:800;letter-spacing:1px}
+#sb-logo .sub{color:rgba(255,255,255,.75);font-size:10px;margin-top:2px;letter-spacing:.5px}
+#sb-search{padding:10px 12px;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.08)}
+#sb-search input{width:100%;padding:7px 10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:6px;color:#fff;font-size:12px;outline:none}
+#sb-search input::placeholder{color:rgba(255,255,255,.45)}
+#sb-search input:focus{border-color:var(--amber)}
+#sb-nav{flex:1;overflow-y:auto;padding:6px 0}
+#sb-nav::-webkit-scrollbar{width:4px}
+#sb-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
+.nav-grp{padding:8px 14px 3px;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.1em}
+.nav-item{display:flex;align-items:center;padding:7px 14px;color:rgba(255,255,255,.72);font-size:12.5px;cursor:pointer;border-left:3px solid transparent;gap:8px;transition:all .15s;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.on{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--amber)}
+.nav-item .ic{width:18px;text-align:center;font-size:14px}
+.nav-item .nc{margin-left:auto;font-size:10px;background:rgba(255,255,255,.12);padding:1px 6px;border-radius:10px;color:rgba(255,255,255,.5)}
+#sb-note{padding:10px 14px;font-size:10px;color:rgba(255,255,255,.35);border-top:1px solid rgba(255,255,255,.08);flex-shrink:0;line-height:1.6}
+#main{margin-left:var(--sb);flex:1;display:flex;flex-direction:column;min-height:100vh}
+#topbar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:12px}
+#topbar .logo-text{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
+#main-search{flex:1;padding:8px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;transition:border-color .15s;background:var(--bg)}
+#main-search:focus{border-color:var(--red)}
+#res-count{font-size:12px;color:var(--muted);white-space:nowrap;min-width:90px;text-align:right}
+#content{padding:20px 24px;flex:1}
+.section{margin-bottom:28px;scroll-margin-top:60px}
+.sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+.sec-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.sec-title{font-size:15px;font-weight:700}
+.sec-badge{font-size:10px;background:var(--bg);border:1px solid var(--border);padding:2px 8px;border-radius:10px;color:var(--muted);margin-left:auto}
+.ctable{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;table-layout:fixed}
+.ctable colgroup .c1{width:36%}.ctable colgroup .c2{width:47%}.ctable colgroup .c3{width:17%}
+.ctable tr.header-row td{background:#f0ede5;font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.06em;padding:7px 14px;border-top:1px solid var(--border)}
+.ctable tr.header-row td:first-child{border-left:4px solid var(--amber)}
+.ctable tr.cmd-row td{padding:7px 10px;vertical-align:middle;border-bottom:1px solid #f0ede8}
+.ctable tr.cmd-row:last-child td{border-bottom:none}
+.ctable tr.cmd-row:nth-child(even) td{background:#fafaf8}
+.ctable tr.cmd-row:hover td{background:#f0ede4}
+.ctable tr.cmd-row.hide{display:none}
+.cmd-box{font-family:'Courier New',monospace;font-size:12.5px;background:var(--cmd);color:var(--cmd-t);padding:4px 9px;border-radius:5px;display:inline-block;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .12s;vertical-align:middle}
+.cmd-box:hover{background:#1f1f40}
+.cmd-box.ok{background:#0f3323;color:#7de09e}
+.xbadge{font-size:9.5px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:1px 6px;border-radius:8px;margin-left:4px;white-space:nowrap}
+.desc{font-size:12.5px;color:var(--text);line-height:1.4}
+.btn-wrap{display:flex;flex-direction:column;gap:4px}
+.cpbtn{font-size:10.5px;border:1px solid var(--border);background:var(--card);padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;transition:all .12s;width:100%;color:var(--muted)}
+.cpbtn:hover{background:var(--amber);color:#fff;border-color:var(--amber)}
+.fillbtn{font-size:10.5px;border:1px solid #3b82f6;background:#eff6ff;padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;transition:all .12s;width:100%;color:#1d4ed8;font-weight:600}
+.fillbtn:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tool-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
+.tool-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px}
+.tool-hdr{font-size:13px;font-weight:700;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #f0a500}
+.tool-label{font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.tool-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tinput{padding:8px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;font-family:'Courier New',monospace;outline:none;transition:border-color .15s;text-transform:uppercase}
+.tinput:focus{border-color:var(--amber)}
+.tinput.sm{width:80px}.tinput.md{width:110px}.tinput.lg{flex:1;min-width:80px}
+.tbtn{padding:8px 16px;background:var(--amber);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.tbtn:hover{opacity:.88}
+.tout{background:#f5f4f0;border:1.5px dashed #c8c4bc;border-radius:6px;padding:9px 12px;font-size:13px;font-family:'Courier New',monospace;color:var(--cmd);min-height:36px;margin-top:4px;word-break:break-all;cursor:pointer}
+.tout.result{border-color:var(--green);background:#f0faf4;color:var(--green)}
+.tout.err{border-color:#dc3545;background:#fff5f5;color:#dc3545}
+.note{background:#fffbe6;border:1px solid #f5c518;border-radius:6px;padding:8px 12px;font-size:11.5px;color:#7a5c00;margin-bottom:10px}
+/* MODAL */
+#mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;align-items:center;justify-content:center}
+#mo.show{display:flex}
+#mb{background:#fff;border-radius:14px;width:500px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#mhead{background:#0d1b3e;padding:18px 22px;border-radius:14px 14px 0 0;display:flex;justify-content:space-between;align-items:flex-start}
+#mhead h2{color:#fff;font-size:16px;font-weight:700;margin:0}
+#mhead .msub{color:rgba(255,255,255,.6);font-size:11px;margin-top:3px}
+#mclose{background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:12px;transition:background .15s;line-height:1}
+#mclose:hover{background:rgba(255,255,255,.3)}
+#mbody{padding:20px 22px}
+#mnote{background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:8px 12px;font-size:11.5px;color:#1e40af;margin-bottom:16px;font-family:'Courier New',monospace;line-height:1.5}
+.mf{margin-bottom:14px}
+.mf label{display:block;font-size:12px;font-weight:600;color:#444;margin-bottom:5px}
+.mf input,.mf select{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Courier New',monospace;outline:none;transition:border-color .15s;background:#fff}
+.mf select{text-transform:none}
+.mf input:focus,.mf select:focus{border-color:var(--blue)}
+.mf .hint{font-size:11px;color:var(--muted);margin-top:3px}
+#mres{background:#1a1a2e;border-radius:8px;padding:14px 16px;margin:16px 0 0;font-family:'Courier New',monospace;font-size:15px;color:#e8e6f8;min-height:48px;word-break:break-all;display:flex;align-items:center;gap:10px;cursor:pointer}
+#mres .rlabel{font-size:10px;color:rgba(255,255,255,.4);flex-shrink:0}
+#mres-text{flex:1}
+#mfooter{display:flex;gap:10px;padding:0 22px 20px}
+#gbtn{flex:1;padding:11px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
+#gbtn:hover{background:#1e40af}
+#cbtn{padding:11px 20px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;transition:all .15s;color:var(--text)}
+#cbtn:hover{background:#e8e4da}
+@media print{#sb,#topbar{display:none}#main{margin-left:0}.cpbtn,.fillbtn{display:none}.cmd-box{background:#eee;color:#000}}
+</style>
+</head>
+<body>
+
+<aside id="sb">
+  <div id="sb-logo"><div class="brand">AMADEUS</div><div class="sub">GDS QUICK REFERENCE GUIDE</div></div>
+  <div id="sb-search"><input id="sbq" placeholder="Jump to section..." oninput="filterNav(this.value)"></div>
+  <nav id="sb-nav"></nav>
+  <div id="sb-note">Source: your Amadeus PDF guide<br><span style="color:#fbbf24">EXTRA</span> = added from general Amadeus knowledge — test before relying on it<br>HE + entry = Amadeus help (e.g. HE FXP)<br>✏️ Fill = generate with your real data<br>Click any command to copy it</div>
+</aside>
+
+<div id="main">
+  <div id="topbar">
+    <span class="logo-text">✈ AMADEUS QUICK REF</span>
+    <input id="main-search" placeholder="Search all commands and descriptions..." oninput="doSearch(this.value)" autocomplete="off">
+    <span id="res-count"></span>
+  </div>
+  <div id="content"></div>
+</div>
+
+<div id="mo" onclick="if(event.target===this)closeModal()">
+  <div id="mb">
+    <div id="mhead">
+      <div><h2 id="mtitle">Form</h2><div class="msub" id="msub"></div></div>
+      <button id="mclose" onclick="closeModal()">✕</button>
+    </div>
+    <div id="mbody">
+      <div id="mnote"></div>
+      <div id="mfields"></div>
+      <div id="mres" onclick="copyResult()"><span class="rlabel">CODE:</span><span id="mres-text">Fill in the fields above and click Generate</span></div>
+    </div>
+    <div id="mfooter">
+      <button id="gbtn" onclick="genAndCopy()">⚡ Generate &amp; Copy</button>
+      <button id="cbtn" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FD={
+  'adult-name':{
+    t:'Adult Name Entry',s:'Format: NM1LASTNAME/FIRSTNAME TITLE',
+    n:'NM1KADDOUR/ADEL MR   or   NM1SMITH/MARY MRS',
+    f:[{id:'first',l:'First Name',p:'ADEL',r:1},{id:'last',l:'Last Name',p:'KADDOUR',r:1},
+       {id:'title',l:'Title',sel:['MR','MRS','MS','DR','MSTR','MISS']}],
+    b(v){return `NM1${v.last}/${v.first} ${v.title}`}
+  },
+  'child-name':{
+    t:'Child Name with Date of Birth',s:'Format: NM1LASTNAME/FIRSTNAME(CHD/DOB)',
+    n:'NM1ALGHATANI/FAHAD(CHD/22DEC09)',
+    f:[{id:'first',l:'First Name',p:'FAHAD',r:1},{id:'last',l:'Last Name',p:'ALGHATANI',r:1},
+       {id:'dob',l:'Date of Birth (DDMMMYY)',p:'22DEC09',r:1,h:'Example: 22DEC09  or  05JUN18'}],
+    b(v){return `NM1${v.last}/${v.first}(CHD/${v.dob})`}
+  },
+  'infant-same':{
+    t:'Adult + Infant — Same Family Name',s:'Format: NM1LAST/FIRST TITLE(INF/INFANTFIRST/DOB)',
+    n:'NM1ALGHATANI/SALEH MR(INF/ALI/22SEP16)',
+    f:[{id:'first',l:'Adult First Name',p:'SALEH',r:1},{id:'last',l:'Family Name (adult & infant)',p:'ALGHATANI',r:1},
+       {id:'title',l:'Adult Title',sel:['MR','MRS','MS']},
+       {id:'inf',l:'Infant First Name',p:'ALI',r:1},
+       {id:'dob',l:'Infant Date of Birth (DDMMMYY)',p:'22SEP16',r:1}],
+    b(v){return `NM1${v.last}/${v.first} ${v.title}(INF/${v.inf}/${v.dob})`}
+  },
+  'infant-diff':{
+    t:'Adult + Infant — Different Family Name',s:'Format: NM1LAST/FIRST TITLE(INFINFLAST/INFFIRST/DOB)',
+    n:'NM1ALGHAMDI/MAMA MRS(INFALGHATANI/NOORAH/22MAR16)',
+    f:[{id:'first',l:'Adult First Name',p:'MAMA',r:1},{id:'last',l:'Adult Family Name',p:'ALGHAMDI',r:1},
+       {id:'title',l:'Adult Title',sel:['MRS','MS','MR']},
+       {id:'ilast',l:'Infant Family Name',p:'ALGHATANI',r:1},
+       {id:'inf',l:'Infant First Name',p:'NOORAH',r:1},
+       {id:'dob',l:'Infant Date of Birth (DDMMMYY)',p:'22MAR16',r:1}],
+    b(v){return `NM1${v.last}/${v.first} ${v.title}(INF${v.ilast}/${v.inf}/${v.dob})`}
+  },
+  'avail':{
+    t:'Availability (AN)',s:'Format: AN DATE ORIGIN DEST /A AIRLINE',
+    n:'AN22MARDMMCAI/ASV   (leave airline empty for all airlines)',
+    f:[{id:'date',l:'Date (DDMMM)',p:'22MAR',r:1},{id:'from',l:'From (3-letter code)',p:'DMM',max:3,r:1},
+       {id:'to',l:'To (3-letter code)',p:'CAI',max:3,r:1},{id:'al',l:'Airline (optional, 2 letters)',p:'SV',max:2}],
+    b(v){return `AN${v.date}${v.from}${v.to}${v.al?'/A'+v.al:''}`}
+  },
+  'long-sell':{
+    t:'Long Sell (direct segment)',s:'Format: SS AIRLINE+FLIGHT CLASS DATE ORIGINDEST SEATS',
+    n:'SSME305Y10DECCAIBEY1',
+    f:[{id:'fl',l:'Airline + Flight No.',p:'ME305',r:1},{id:'cl',l:'Class',p:'Y',max:1,r:1},
+       {id:'date',l:'Date (DDMMM)',p:'10DEC',r:1},{id:'from',l:'From',p:'CAI',max:3,r:1},{id:'to',l:'To',p:'BEY',max:3,r:1},
+       {id:'n',l:'Seats',p:'1',r:1}],
+    b(v){return `SS${v.fl}${v.cl}${v.date}${v.from}${v.to}${v.n}`}
+  },
+  'apm':{t:'Passenger Mobile (APM)',s:'Format: APM-NUMBER/P1',n:'APM-9615050505/P1',
+    f:[{id:'num',l:'Mobile with country code (digits only)',p:'96170123456',r:1},{id:'pax',l:'Passenger No. (optional)',p:'1'}],
+    b(v){return `APM-${v.num}${v.pax?'/P'+v.pax:''}`}},
+  'ape':{t:'Passenger Email (APE)',s:'Format: APE-EMAIL',n:'APE-NAME@GMAIL.COM',
+    f:[{id:'mail',l:'Email',p:'NAME@GMAIL.COM',r:1},{id:'pax',l:'Passenger No. (optional)',p:'1'}],
+    b(v){return `APE-${v.mail}${v.pax?'/P'+v.pax:''}`}},
+  'tkxl':{t:'Auto-Cancel Time Limit (TKXL)',s:'Format: TKXL DATE/TIME',n:'TKXL22FEB/1500',
+    f:[{id:'date',l:'Date (DDMMM)',p:'22FEB',r:1},{id:'time',l:'Time (24h, HHMM)',p:'1500',r:1}],
+    b(v){return `TKXL${v.date}/${v.time}`}},
+  'docs':{
+    t:'Passport / ID — SR DOCS',s:'SR DOCS YY HK1-Type-Issuer-Number-Nationality-DOB-Gender-Expiry-Last-First/P#',
+    n:'SR DOCS YY HK1-P-SAU-11223344-SAU-22SEP71-M-22DEC29-TOM-JERY/P1',
+    f:[{id:'al',l:'Airline (YY = all airlines)',p:'YY',max:2,r:1},
+       {id:'dtype',l:'Document Type',sel:['P  (Passport)','I  (National ID card)']},
+       {id:'issuer',l:'Issuing Country (3-letter)',p:'LBN',max:3,r:1,h:'LBN=Lebanon  EGY=Egypt  SAU=Saudi  ARE=UAE  VEN=Venezuela'},
+       {id:'docno',l:'Document Number',p:'LR1234567',r:1},
+       {id:'nat',l:'Nationality (3-letter)',p:'LBN',max:3,r:1},
+       {id:'dob',l:'Date of Birth (DDMMMYY)',p:'05JUN80',r:1},
+       {id:'gender',l:'Gender',sel:['M  (Male)','F  (Female)','MI  (Male infant)','FI  (Female infant)']},
+       {id:'exp',l:'Expiry Date (DDMMMYY)',p:'12AUG31',r:1},
+       {id:'last',l:'Last Name',p:'KADDOUR',r:1},{id:'first',l:'First Name',p:'ADEL',r:1},
+       {id:'pax',l:'Passenger No.',p:'1',r:1}],
+    b(v){return `SR DOCS ${v.al} HK1-${v.dtype.charAt(0)}-${v.issuer}-${v.docno}-${v.nat}-${v.dob}-${v.gender.split(' ')[0]}-${v.exp}-${v.last}-${v.first}/P${v.pax}`}
+  },
+  'foid':{t:'FOID — Passport / ID',s:'SR FOID YY HK1-PP NUMBER  or  -ID NUMBER',n:'SR FOID YY HK1-PP11223344/P1',
+    f:[{id:'al',l:'Airline (YY = all)',p:'YY',max:2,r:1},{id:'ty',l:'Type',sel:['PP  (Passport)','ID  (National ID / Iqama)']},
+       {id:'no',l:'Number',p:'11223344',r:1},{id:'pax',l:'Passenger No. (optional)',p:'1'}],
+    b(v){return `SR FOID ${v.al} HK1-${v.ty.split(' ')[0]}${v.no}${v.pax?'/P'+v.pax:''}`}},
+  'meal':{t:'Special Meal (SR)',s:'SR MEALCODE/P# or /S#',n:'SR VGML/P1',
+    f:[{id:'m',l:'Meal Code',sel:['VGML  Vegetarian (vegan)','AVML  Asian vegetarian','MOML  Muslim','KSML  Kosher','HNML  Hindu','DBML  Diabetic','GFML  Gluten-free','LSML  Low salt','CHML  Child','BBML  Baby','SFML  Seafood','FPML  Fruit platter']},
+       {id:'w',l:'Apply to',sel:['P  (Passenger number)','S  (Segment number)']},{id:'n',l:'Number',p:'1',r:1}],
+    b(v){return `SR ${v.m.split(' ')[0]}/${v.w.charAt(0)}${v.n}`}},
+  'wchr':{t:'Wheelchair (SR)',s:'SR WCHR/P#',n:'SR WCHR/P1',
+    f:[{id:'w',l:'Type',sel:['WCHR  Can climb stairs, needs help for distance','WCHS  Cannot climb stairs','WCHC  Fully immobile']},{id:'pax',l:'Passenger No.',p:'1',r:1}],
+    b(v){return `SR ${v.w.split(' ')[0]}/P${v.pax}`}},
+  'ffn':{t:'Frequent Flyer (FFN)',s:'FFN AIRLINE-NUMBER/P#',n:'FFNME-123456789/P1',
+    f:[{id:'al',l:'Airline',p:'ME',max:2,r:1},{id:'no',l:'FF Number',p:'123456789',r:1},{id:'pax',l:'Passenger No. (optional)',p:'1'}],
+    b(v){return `FFN${v.al}-${v.no}${v.pax?'/P'+v.pax:''}`}},
+  'fxd':{t:'Master Pricer (FXD)',s:'FXD ORIGIN/D DATE DEST /D DATE ORIGIN //AIRLINE',
+    n:'FXDCAI/D10JANBEY/D20JANCAI//AME',
+    f:[{id:'from',l:'From',p:'CAI',max:3,r:1},{id:'d1',l:'Departure Date (DDMMM)',p:'10JAN',r:1},{id:'to',l:'To',p:'BEY',max:3,r:1},
+       {id:'d2',l:'Return Date (DDMMM, empty = one way)',p:'20JAN'},{id:'al',l:'Airline (optional)',p:'ME',max:2},
+       {id:'cab',l:'Cabin',sel:['Any','KC  (Business)','KF  (First)','KW  (Premium economy)','KM  (Economy)']}],
+    b(v){let s=`FXD${v.from}/D${v.d1}${v.to}`;if(v.d2)s+=`/D${v.d2}${v.from}`;if(v.al)s+=`//A${v.al}`;if(v.cab!=='ANY')s+=`//${v.cab.split(' ')[0]}`;return s}},
+  'twd':{t:'Ticket Status (TWD)',s:'TWD/TKT AIRLINE-NUMBER',n:'TWD/TKT065-1111222333',
+    f:[{id:'pre',l:'Airline Prefix (3 digits)',p:'076',max:3,r:1,h:'065=SV  076=ME  077=MS  157=QR  176=EK'},{id:'no',l:'Ticket Number (10 digits)',p:'1111222333',max:10,r:1}],
+    b(v){return `TWD/TKT${v.pre}-${v.no}`}},
+  'trf':{t:'Automated Refund (TRF)',s:'TRF PREFIX-NUMBER/ATC',n:'TRF125-1111222333/ATC',
+    f:[{id:'pre',l:'Airline Prefix (3 digits)',p:'076',max:3,r:1},{id:'no',l:'Ticket Number (10 digits)',p:'1111222333',max:10,r:1}],
+    b(v){return `TRF${v.pre}-${v.no}/ATC`}},
+  'retrieve-tkt':{t:'Retrieve PNR by Ticket Number',s:'RTTKT/PREFIX-NUMBER',n:'RTTKT/065-1111222333',
+    f:[{id:'pre',l:'Airline Prefix (3 digits)',p:'076',max:3,r:1},{id:'no',l:'Ticket Number (10 digits)',p:'1111222333',max:10,r:1}],
+    b(v){return `RTTKT/${v.pre}-${v.no}`}},
+  'fqc':{t:'Currency Conversion (FQC)',s:'FQC AMOUNT FROM/TO',n:'FQC2000SAR/USD',
+    f:[{id:'amt',l:'Amount',p:'2000',r:1},{id:'from',l:'From Currency',p:'SAR',max:3,r:1},{id:'to',l:'To Currency',p:'USD',max:3,r:1}],
+    b(v){return `FQC${v.amt}${v.from}/${v.to}`}},
+};
+
+const CF={
+  'NM1LAST/FIRST MR':'adult-name','NM1LAST/FIRST(CHD/22DEC09)':'child-name',
+  'NM1LAST/FIRST MR(INF/FIRST/22SEP16)':'infant-same','NM1LAST/FIRST MRS(INFLAST/FIRST/22MAR16)':'infant-diff',
+  'AN22MARDMMCAI/ASV':'avail','AN22MARRUHLAX':'avail','SSME305Y10DECCAIBEY1':'long-sell',
+  'APM-9665050505050':'apm','APE-NAME@GMAIL.COM':'ape','TKXL22FEB/1500':'tkxl',
+  'SR DOCS YY HK1-P-SAU-11223344-SAU-22SEP71-M-22DEC29-TOM-JERY/P1':'docs',
+  'SR DOCS YY HK1-I-SAU-11223344-SAU-22SEP71-M-22DEC29-TOM-JERY/P1':'docs',
+  'SR FOID YY HK1-PP11223344':'foid','SR FOID YY HK1-ID11223344':'foid',
+  'SR SFML/P1':'meal','SR DBML/S2':'meal','SR WCHR/P1':'wchr','FFNSV-1122122121':'ffn',
+  'FXDDMM/D10SEPDXB/D10NOVDMM':'fxd','FXDDMM/D10NOVCAI/D10JANDMM//ASV':'fxd',
+  'TWD/TKT065-1111222333':'twd','TRF125-1111222333/ATC':'trf','RTTKT/065-1111222333':'retrieve-tkt',
+  'FQC2000SAR/USD':'fqc',
+};
+
+const SECTIONS=[
+{id:'signin',title:'Sign In & Help',icon:'🔑',color:'#6366f1',cmds:[
+  ['JI1234AA/SU','Sign in (agent sign + initials / duty code)',0,1],
+  ['JO','Sign out',0,1],
+  ['JD','Display all work areas',0,1],
+  ['JMB','Move to work area B',0,1],
+  ['HE AN','Help page for any entry — HE + entry (e.g. HE FXP, HE TTP)'],
+  ['GGPCALCLM','Find airline claiming facility (claim PNR help page)'],
+]},
+{id:'avail',title:'Availability & Changes',icon:'✈️',color:'#16a34a',cmds:[
+  ['— AVAILABILITY (HE AN)','',true],
+  ['AN22MARDMMCAI/ASV','Availability with specific airline'],
+  ['AN22MARRUHLAX','Availability — all options'],
+  ['SN22MARCAIBEY','Schedule (all flights, no seat status)',0,1],
+  ['TN22MARCAIBEY','Timetable for a week',0,1],
+  ['MD','Move down / more flights',0,1],
+  ['MU','Move up',0,1],
+  ['— QUICK CHANGE FROM BASIC AVAILABILITY','',true],
+  ['AC1','Change availability +1 day'],
+  ['AC-1','Change availability −1 day'],
+  ['AC22APR','Change availability to specific date'],
+  ['AC/AMS','Change availability to different airline'],
+  ['ACR','Return availability same day'],
+  ['ACR45','Return availability after 45 days'],
+  ['ACR22APR','Return availability on specific date'],
+]},
+{id:'sell',title:'Selling Seats',icon:'🪑',color:'#f59e0b',cmds:[
+  ['— SELL FROM AVAILABILITY (HE SS)','',true],
+  ['SS1Y1','Sell 1 seat, class Y, from availability line 1'],
+  ['SS1Y1/PE','Waitlist from availability line with priority'],
+  ['SS1M1','Connecting flight — same class both sectors'],
+  ['SS1FJ1','Connecting flight — two different classes'],
+  ['— LONG SELL','',true],
+  ['SSME305Y10DECCAIBEY1','Long sell — airline+flight, class, date, route, seats',0,1],
+  ['SSAF1234Y10JUNCDGJFKGK1','Passive segment (GK)',0,1],
+  ['SI ARNK','Add surface segment (ARNK)',0,1],
+]},
+{id:'infoprice',title:'Price Without PNR (Info Only)',icon:'💡',color:'#0891b2',cmds:[
+  ['FXX','Price segments on same booking class (information only)'],
+  ['FXR','Best fare — changes class automatically (information only)'],
+  ['FXD','Best fare options for other airlines'],
+  ['FXZ1','Select option 1 from FXD display'],
+]},
+{id:'names',title:'Passenger Names (HE NM)',icon:'👤',color:'#0ea5e9',cmds:[
+  ['NM1LAST/FIRST MR','Adult — family name & first name'],
+  ['NM1LAST/FIRST(CHD/22DEC09)','Child with date of birth'],
+  ['NM1LAST/FIRST MR(INF/FIRST/22SEP16)','Adult + infant, same family name'],
+  ['NM1LAST/FIRST MRS(INFLAST/FIRST/22MAR16)','Adult + infant, different family name'],
+  ['NM2LAST/FIRST MR/FIRST MRS','Two passengers with the same family name',0,1],
+]},
+{id:'pnr',title:'Mandatory PNR Elements',icon:'📋',color:'#8b5cf6',cmds:[
+  ['— CONTACTS (HE AP)','',true],
+  ['AP','Default office contact'],
+  ['APM-9665050505050','Passenger mobile number'],
+  ['APE-NAME@GMAIL.COM','Passenger email'],
+  ['APN-M+9665050505/AR/P1','Passenger mobile notification (Saudia only)'],
+  ['— TICKETING ARRANGEMENT (HE TK)','',true],
+  ['TKTL','Ticketing arrangement — needed to close the PNR'],
+  ['TKOK','Ticketing arrangement OK (already ticketed)',0,1],
+  ['TKXL22FEB/1500','Auto-cancel time limit on date & time'],
+  ['— RECEIVED FROM (HE RF)','',true],
+  ['RFP','Received from passenger'],
+  ['— END TRANSACTION (HE ER)','',true],
+  ['ER','End & redisplay PNR'],
+  ['ET','End transaction (no redisplay)'],
+  ['AP;TKTL;RFP;ER','Close a quick PNR in one entry — send ER twice'],
+]},
+{id:'remarks',title:'Remarks',icon:'📝',color:'#64748b',cmds:[
+  ['RM PAX WANTS AISLE','General remark',0,1],
+  ['RC CONFIDENTIAL TEXT','Confidential remark (your office only)',0,1],
+  ['RIR HAVE A NICE TRIP','Itinerary remark (prints on itinerary)',0,1],
+]},
+{id:'display',title:'Retrieve & Display PNR (HE RT)',icon:'🔎',color:'#0f766e',cmds:[
+  ['RTXXXXXX','Display booking by PNR record locator'],
+  ['RT/ALGHATANI','Display booking by family name'],
+  ['RT/A','Display bookings with family name starting with "A"'],
+  ['LP/SV1026/22JUN','Search by flight number'],
+  ['RTM/SV-111122233','Display booking by frequent flyer (Fursan) card'],
+  ['RTTKT/065-1111222333','Display booking by ticket number'],
+  ['RTA','Display air segments only',0,1],
+  ['RTN','Display names only',0,1],
+  ['RH','PNR history',0,1],
+  ['RLN222344556666','Display airline PNR from numeric number'],
+]},
+{id:'osi',title:'OSI, SSR & Seats',icon:'💬',color:'#f97316',cmds:[
+  ['— MESSAGES TO AIRLINE (HE OS)','',true],
+  ['OS SV PAX VIP PRINCE OF JORDAN','OSI — VIP passenger'],
+  ['OS SV PAX CIP GM OF COMPANY','OSI — CIP passenger'],
+  ['OS YY PAX CTC IN LON 32323232','OSI — contact (YY = all airlines)'],
+  ['OS SV PAX NAT SAUDI','OSI — nationality'],
+  ['— SPECIAL REQUESTS (HE SR) — MS22 for meal codes','',true],
+  ['SR SFML/P1','Meal request by passenger number'],
+  ['SR DBML/S2','Meal request by segment number'],
+  ['SR WCHR/P1','Wheelchair request by passenger number'],
+  ['— SEATS (HE SM / ST)','',true],
+  ['SM5','Seat map for segment 5 (select seat with mouse)'],
+  ['ST/12A/P1/S2','Request seat 12A for P1 on segment 2',0,1],
+  ['ST/A','Request any aisle seat (W = window)',0,1],
+  ['SX','Cancel seat request',0,1],
+  ['RFP;ER','Save your action'],
+]},
+{id:'docs',title:'APIS / DOCS / FOID',icon:'🛂',color:'#0284c7',cmds:[
+  ['SR DOCS YY HK1-P-SAU-11223344-SAU-22SEP71-M-22DEC29-TOM-JERY/P1','Passport DOCS'],
+  ['SR DOCS YY HK1-I-SAU-11223344-SAU-22SEP71-M-22DEC29-TOM-JERY/P1','ID card DOCS'],
+  ['SR FOID YY HK1-PP11223344','FOID — passport'],
+  ['SR FOID YY HK1-ID11223344','FOID — Iqama / national ID'],
+]},
+{id:'ff',title:'Frequent Flyer (HE FFN)',icon:'⭐',color:'#ec4899',cmds:[
+  ['FFASV-1222211111','Create booking from frequent flyer number'],
+  ['FFNSV-1122122121','Add frequent flyer number manually'],
+]},
+{id:'fxd',title:'Master Pricer Expert (HE FXD)',icon:'🧮',color:'#ca8a04',cmds:[
+  ['FXDDMM/D10SEPDXB/D10NOVDMM','Best options — round trip by date & sector'],
+  ['FXDDMM/D10NOVCAI--HBE/D10JANDMM','With surface between two cities'],
+  ['FXDDMM/D10NOVCAI/D10JANDMM//KC','Best fare in business cabin'],
+  ['FXDDMM/D10NOVCAI/D10JANDMM//ASV','Best options for specific airline'],
+  ['FXD4DMM/D10NOVCAI/D10JANDMM//PAX/2/RCH/1/INF/1','Multiple passengers (2 adults, 1 child, 1 infant)'],
+  ['FXDRUH,KWI,DMM/D22MAYCAI','Compare different departure airports'],
+  ['FXZ2','Book option 2 without TST (enter names after)'],
+  ['FXU2','Book option 2 and create TST (enter names first)'],
+]},
+{id:'pricing',title:'Pricing & TST (HE FXP)',icon:'💲',color:'#dc2626',cmds:[
+  ['— PRICE PNR & CREATE TST','',true],
+  ['FXP','Price PNR on booked class — creates TST'],
+  ['FXB','Best fare & rebook class — creates TST'],
+  ['FXD','Best fare options for other airlines'],
+  ['FXU1','Select option 1 from FXD — creates TST'],
+  ['— ADDITIONAL PRICING OPTIONS','',true],
+  ['FXP/R,VC-YY','Price with validating carrier'],
+  ['FXP/R,UP','Price private fares'],
+  ['FXP/R,U XXXXX','Price with deal / corporate code'],
+  ['FXP/P1','Price passenger 1 only',0,1],
+  ['FXP/S2-3','Price segments 2 to 3 only',0,1],
+  ['FXP/RCH','Price as child',0,1],
+  ['TQT','Display TST'],
+  ['TQT/T1','Display specific TST'],
+  ['TTE/ALL','Delete all stored fares (TSTs)'],
+]},
+{id:'fares',title:'Fare Display & Rules',icon:'📑',color:'#7c3aed',cmds:[
+  ['FQDCAIBEY/AME','Fare display for route & airline',0,1],
+  ['FQDDMMLHR/ABA/CB/D22JUN13/R,22DEC15','Fare with class, travel date & original issue date'],
+  ['FQN02*PE','Fare rule — penalties for line 2'],
+  ['FQN02//PE','Fare rule — date-change penalty for line 2'],
+  ['FQN02*','Fare rule menu for line 2',0,1],
+  ['TGAD-SV/GF','Check interline agreement between two airlines'],
+  ['DM SV/JED/LH','Minimum connecting time between two airlines'],
+]},
+{id:'payment',title:'Payment, Commission & Tour Code',icon:'💳',color:'#059669',cmds:[
+  ['— FORM OF PAYMENT (HE FP)','',true],
+  ['FPCASH','Form of payment: cash'],
+  ['FPINV XXXXXXXX','Form of payment: corporate invoice'],
+  ['FPCCAX1111222333/0912','Form of payment: credit card + expiry (MMYY)'],
+  ['— COMMISSION (HE FM)','',true],
+  ['FM0','Airline commission 0%'],
+  ['FM7','Airline commission 7%'],
+  ['— TOUR CODE (HE FT) — optional','',true],
+  ['FT*XXXXXXXX','Normal tour code'],
+  ['FTNR XXXXXXX','Net remit tour code'],
+  ['— VALIDATING CARRIER & ENDORSEMENT','',true],
+  ['FV SV','Validating carrier (added automatically by FXP)'],
+  ['17//DOB22DEC09/P1','Add child/infant DOB in FE line (by line number) — needed by SV'],
+]},
+{id:'ticket',title:'Issue & Print Tickets (HE TTP)',icon:'🎫',color:'#b91c1c',cmds:[
+  ['TTP','Issue all tickets in PNR'],
+  ['TTP/P1','Issue ticket for passenger 1'],
+  ['TTP/T1','Issue by TST number (all passengers in that TST)'],
+  ['TTP/INF','Issue infant tickets only'],
+  ['TTP/PAX','Issue passenger tickets without infant'],
+  ['TTP/RT','Issue and redisplay PNR',0,1],
+  ['— AFTER ISSUING: TICKET STATUS (HE TWD)','',true],
+  ['TWD/L6','Ticket status by PNR line number'],
+  ['TWD/TKT065-1111222333','Ticket status by ticket number'],
+  ['— RE-PRINT / SEND','',true],
+  ['ITR/COPY','Re-print all e-tickets with price'],
+  ['ITR/L10','Print ticket for line 10 with price'],
+  ['ITR-EML-NAME@HOTMAIL.COM','Send e-ticket by email with price'],
+  ['ITR/TKT065-1111222233','Print ticket by ticket number'],
+  ['TTR/L10','Re-print audit coupon'],
+  ['TTPIB4225','Remote ticket print'],
+  ['WRA/RT','Print PNR'],
+  ['IEP','Print itinerary without fare'],
+]},
+{id:'status',title:'Coupon Status Codes',icon:'🏷️',color:'#475569',cmds:[
+  ['O','Open for use'],['F','Flown / used'],['V','Void'],['R','Refunded'],
+  ['S','Suspended'],['A','Airport control'],['E','Exchanged / reissued'],
+]},
+{id:'void',title:'Sales Report & Void',icon:'📊',color:'#334155',cmds:[
+  ['— SALES REPORT (HE TJQ)','',true],
+  ['TJQ','Today\'s sales report for your sign'],
+  ['TJQ/SOF','Whole office report (SU code only)'],
+  ['TJQ/D-22JAN','Report for a specific date'],
+  ['TJQ/D-01JAN30JAN','Report for a date range'],
+  ['TJQ/SAS-0001AA','Report for a specific sign (SU code only)'],
+  ['TJQ/QTC-CANX','Voided tickets only'],
+  ['TJQ/QTC-RFND','Refunded tickets only'],
+  ['TJQ/QTC-TKTT','Issued tickets only'],
+  ['TJQ/QVP-SV','Specific airline only'],
+  ['TJQ/QSI-DOM','Domestic tickets only'],
+  ['TJQ/QSI-INT','International tickets only'],
+  ['— DAILY REMIT TOTAL (HE TJD)','',true],
+  ['TJD','Total report of your sign'],
+  ['TJD/SOF','Whole office total today (SU code only)'],
+  ['TJD/D-01JAN30JAN','Total for a date range'],
+  ['— VOID (HE TRDC)','',true],
+  ['TRDC/TK-1234567890','Void ticket by ticket number'],
+  ['TRDC/009157','Void by sequence number from TJQ'],
+  ['TWX/L6','Void ticket by PNR line (newer offices)',0,1],
+]},
+{id:'refund',title:'Refund (HE TRF)',icon:'↩️',color:'#9333ea',cmds:[
+  ['— ⚠️ ATC refund is not guaranteed: always double-check penalty, no-show, used fare and taxes','',true],
+  ['TWD/TKT065-1111222333','Check coupon status first'],
+  ['FQDDMMLHR/ABA/CB/D22JUN13/R,22DEC15','Check fare by class, travel & issue date'],
+  ['FQN02*PE','Check penalty as per fare basis'],
+  ['— AUTOMATED REFUND','',true],
+  ['TRF125-1111222333/ATC','Automated refund (ATC)'],
+  ['TRFP','Process refund if all correct'],
+  ['— MODIFY BEFORE PROCESSING','',true],
+  ['TRFU/CP200A','Change cancellation penalty'],
+  ['TRFU/U2000','Change used fare'],
+  ['TRFU/TX3','Remove unwanted tax'],
+  ['TRFU/TU1-200','Change tax value by tax number'],
+  ['— REFUND EMD BALANCE','',true],
+  ['TRF/125-1111222333/EMD','Display EMD refundable balance'],
+  ['TRFU/FP1CASH','Update form of payment for balance'],
+  ['TRFP','Process the EMD refund'],
+]},
+{id:'atc',title:'ATC Reissue & Revalidation',icon:'🔁',color:'#0369a1',cmds:[
+  ['— CHECK FIRST','',true],
+  ['HE ETT SV','Does the airline allow revalidation?'],
+  ['FQDDMMCAI/ASV/CQ/D22DEC16/R,10DEC16','Fare rule as per ticket image (TWD)'],
+  ['FQN02//PE','Date-change penalty per fare basis'],
+  ['FXP','Price new booking & compare with old ticket'],
+  ['— OPTION 1: REVALIDATE + EMD PENALTY (same class)','',true],
+  ['FXF','Info only — fare difference'],
+  ['FXQ','Reissue entry — collects EMD penalty'],
+  ['TMI/FP-CASH','EMD form of payment (check with TQM)'],
+  ['RFP;ER','Save'],
+  ['TTM','Print EMD'],
+  ['TTP/ETRV/L9/S2/E1','Revalidate: ticket line 9, segment 2, coupon 1'],
+  ['— OPTION 2: REISSUE WITH ADDITIONAL FARE (EMD airline)','',true],
+  ['FXF','Info — fare difference & penalty'],
+  ['FXQ','Reissue — EMD penalty & additional fare'],
+  ['TMI/FP-CASH','EMD form of payment'],
+  ['XE12','Remove old FP line (e.g. line 12)'],
+  ['FPO/CASH+/CASH','Old & new form of payment'],
+  ['RFP;ER','Save — double-check TQM & TQT'],
+  ['TTP/TTM/P1','Print ticket & EMD for passenger'],
+  ['— MULTIPLE PASSENGERS / PARTLY USED','',true],
+  ['TMI/FP-CASH/ALL','EMD form of payment for all passengers'],
+  ['FXF/S4-5','Fare difference by live segments (partly used)'],
+  ['FXQ/S4-5','Reissue by live segments'],
+  ['TQM/M2','Display specific EMD (TSM)'],
+  ['TTP/T1/TTM/M1','Print ticket by TST & EMD by TSM'],
+  ['TMI/M1-4/FP-CASH','EMD FP for specific TSM numbers'],
+  ['— REFUNDABLE BALANCE (EGSV/VBA)','',true],
+  ['TMI/M1/FP-CASH','EMD FP for penalty (PENF)'],
+  ['TMI/M2/FP-O/CASH','Balance EMD (RSVR) — original paid cash'],
+  ['FPO/CASH','Old form of payment'],
+  ['— AIRLINE WITHOUT EMD (penalty in tax box)','',true],
+  ['TTK/X200SP/T400','Manually collect penalty as tax code + total'],
+]},
+{id:'manual',title:'Manual Reissue',icon:'✍️',color:'#a16207',cmds:[
+  ['— TST INDICATORS: F = new fare · R = reissue fare · X = new tax · O = old/paid tax','',true],
+  ['FXP','Price PNR'],
+  ['FXP/S2-3/R,31DEC16','Price with past-date segment & issue date (partly used)'],
+  ['TTU/S3','Update available segment & check TST'],
+  ['TTK/EXCH','Exchange the TST'],
+  ['TTK/VXX22MAR','Not valid after (if NVA missing)'],
+  ['TTK/X200XP/T200','Penalty as new tax XP + ticket total'],
+  ['FO*L6','Old ticket info (enter twice)'],
+  ['FPO/CASH','Old ticket form of payment (cash)'],
+  ['FPO/CASH+/CASH','Old & new form of payment'],
+  ['RFP;ER','Save all'],
+  ['TTP/P1','Print by passenger number'],
+  ['TTP/T2','Print by TST number'],
+]},
+{id:'emd',title:'EMD',icon:'🧾',color:'#be185d',cmds:[
+  ['EGVD/V XX','Airlines using EMD per country'],
+  ['EGSD/V XX','EMD services offered by airline'],
+  ['EGSD/L3','Follow-up entry (line 3)'],
+  ['— NO-SHOW PENALTY (SV, without PNR)','',true],
+  ['TWD/TKT065-1111222333','Check ticket & calculate no-show penalty'],
+  ['NM1TOM/JERY MS','Name as per ticket'],
+  ['IU SV NN1 NSHW DMMJED/22DEC','Enter service segment'],
+  ['AP;TKOK;RFP;ER','Close PNR'],
+  ['TMC/VSV','Create TSM manual mask'],
+  ['TMI/CV-90/FSAR90','Coupon value & collect SAR 90'],
+  ['TMI/IC-TKT065511222333E1','In connection with ticket, coupon 1'],
+  ['TMI/FP-CASH','EMD form of payment'],
+  ['TTM','Print EMD'],
+  ['— EXCESS BAGGAGE (SV, with PNR)','',true],
+  ['SR XBAG-TTL0KG1PC/S2/P1','Extra bag 1 piece — segment & passenger'],
+  ['FXG/L9','Auto-price by SR line number'],
+  ['TQM','Display EMD (TSM)'],
+]},
+{id:'modify',title:'Cancel, Change & Split',icon:'✂️',color:'#e11d48',cmds:[
+  ['— CANCEL (HE XI)','',true],
+  ['XI','Cancel whole itinerary'],
+  ['XE3','Cancel segment / element 3'],
+  ['XE3,5','Cancel elements 3 and 5'],
+  ['XE3-7','Cancel elements 3 to 7'],
+  ['IG','Ignore the booking'],
+  ['IR','Ignore last changes & redisplay PNR'],
+  ['— CHANGE NAME INFO (not for SV & LH)','',true],
+  ['2/','Remove infant/child DOB info from passenger 2'],
+  ['3/(INFLAST/FIRST/22DEC12)','Add infant to adult 3 after closing'],
+  ['4/(CHD/22SEP06)','Change child DOB for passenger 4'],
+  ['RRA/1','Add passenger with same flight & cross reference'],
+  ['RRP','Copy all names & info to a new PNR'],
+  ['RRN','Copy air segments without names'],
+  ['— SPLIT PNR (HE SP)','',true],
+  ['SP1','Split passenger 1'],
+  ['RFP;EF','File new PNR (some airlines need EF twice)'],
+  ['RFP;ET','End transaction'],
+  ['— CLAIM PNR (HE RO)','',true],
+  ['RO SV ZMAKNS','Claim PNR by airline record locator'],
+]},
+{id:'queue',title:'Queues',icon:'📥',color:'#4f46e5',cmds:[
+  ['QT','Queue count (all queues)',0,1],
+  ['QS8','Start working queue 8',0,1],
+  ['QN','Next PNR (remove current from queue)',0,1],
+  ['QD','Delay — keep current PNR in queue, go to next',0,1],
+  ['QI','Leave queue mode',0,1],
+  ['QE/CAIXX2100/8','Place PNR on another office queue',0,1],
+]},
+{id:'misc',title:'Encode, Time & Tools',icon:'🧭',color:'#0d9488',cmds:[
+  ['FQC2000SAR/USD','Currency conversion'],
+  ['DD NYC','Local time in another city'],
+  ['DD15APR/30','Date + 30 days',0,1],
+  ['DAC BEY','Decode city / airport code',0,1],
+  ['DAN BEIRUT','Encode city name',0,1],
+  ['DNA ME','Decode airline code',0,1],
+  ['DF 120;45','Calculator (120 + 45)',0,1],
+  ['TACS@SAUDIAIRLINES.COM.SA','Saudia: send any modification request by email'],
+]},
+];
+
+const TZ={'CAI':'Africa/Cairo','HRG':'Africa/Cairo','SSH':'Africa/Cairo','LXR':'Africa/Cairo','DXB':'Asia/Dubai','AUH':'Asia/Dubai','SHJ':'Asia/Dubai','KWI':'Asia/Kuwait','BAH':'Asia/Bahrain','DOH':'Asia/Qatar','MCT':'Asia/Muscat','RUH':'Asia/Riyadh','JED':'Asia/Riyadh','MED':'Asia/Riyadh','DMM':'Asia/Riyadh','AMM':'Asia/Amman','BEY':'Asia/Beirut','IST':'Europe/Istanbul','AYT':'Europe/Istanbul','TLV':'Asia/Jerusalem','ATH':'Europe/Athens','LHR':'Europe/London','LGW':'Europe/London','MAN':'Europe/London','CDG':'Europe/Paris','ORY':'Europe/Paris','NCE':'Europe/Paris','FRA':'Europe/Berlin','MUC':'Europe/Berlin','AMS':'Europe/Amsterdam','BRU':'Europe/Brussels','ZRH':'Europe/Zurich','GVA':'Europe/Zurich','VIE':'Europe/Vienna','FCO':'Europe/Rome','MXP':'Europe/Rome','MAD':'Europe/Madrid','BCN':'Europe/Madrid','LIS':'Europe/Lisbon','CPH':'Europe/Copenhagen','OSL':'Europe/Oslo','ARN':'Europe/Stockholm','HEL':'Europe/Helsinki','WAW':'Europe/Warsaw','PRG':'Europe/Prague','BUD':'Europe/Budapest','SVO':'Europe/Moscow','BOM':'Asia/Kolkata','DEL':'Asia/Kolkata','BLR':'Asia/Kolkata','MAA':'Asia/Kolkata','KHI':'Asia/Karachi','ISB':'Asia/Karachi','DAC':'Asia/Dhaka','CMB':'Asia/Colombo','BKK':'Asia/Bangkok','KUL':'Asia/Kuala_Lumpur','SIN':'Asia/Singapore','CGK':'Asia/Jakarta','MNL':'Asia/Manila','HKG':'Asia/Hong_Kong','PEK':'Asia/Shanghai','PVG':'Asia/Shanghai','ICN':'Asia/Seoul','NRT':'Asia/Tokyo','HND':'Asia/Tokyo','KIX':'Asia/Tokyo','TPE':'Asia/Taipei','JFK':'America/New_York','LGA':'America/New_York','MIA':'America/New_York','BOS':'America/New_York','ATL':'America/New_York','ORD':'America/Chicago','DFW':'America/Chicago','DEN':'America/Denver','PHX':'America/Phoenix','LAX':'America/Los_Angeles','SFO':'America/Los_Angeles','SEA':'America/Los_Angeles','YYZ':'America/Toronto','YVR':'America/Vancouver','MEX':'America/Mexico_City','GRU':'America/Sao_Paulo','EZE':'America/Argentina/Buenos_Aires','JNB':'Africa/Johannesburg','NBO':'Africa/Nairobi','ADD':'Africa/Addis_Ababa','LOS':'Africa/Lagos','CMN':'Africa/Casablanca','TUN':'Africa/Tunis','ALG':'Africa/Algiers','SYD':'Australia/Sydney','MEL':'Australia/Melbourne','BNE':'Australia/Brisbane','PER':'Australia/Perth','AKL':'Pacific/Auckland'};
+
+let allRows=[],curForm=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function copyText(t,el){navigator.clipboard.writeText(t).then(()=>{if(!el)return;const o=el.textContent;el.textContent='✓ Copied';el.classList.add('ok');setTimeout(()=>{el.textContent=o;el.classList.remove('ok')},1400);})}
+function copyResult(){const t=document.getElementById('mres-text').textContent;if(t&&t!=='Fill in the fields above and click Generate')navigator.clipboard.writeText(t);}
+
+function buildSections(){
+  const c=document.getElementById('content');let html='';
+  SECTIONS.forEach(s=>{
+    html+=`<div class="section" id="${s.id}">`;
+    const cnt=s.cmds.filter(r=>!r[2]).length;
+    html+=`<div class="sec-hdr"><span class="sec-dot" style="background:${s.color}"></span><span class="sec-title">${s.icon} ${s.title}</span><span class="sec-badge">${cnt} entries</span></div>`;
+    html+=`<table class="ctable"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tbody>`;
+    s.cmds.forEach((r,i)=>{
+      if(r[2]){html+=`<tr class="header-row"><td colspan="3">${r[0]}</td></tr>`;return;}
+      const rid=`r-${s.id}-${i}`,hf=!!CF[r[0]];
+      html+=`<tr class="cmd-row" id="${rid}" data-cmd="${esc(r[0])}" data-desc="${esc(r[1])}">`;
+      html+=`<td><span class="cmd-box" onclick="copyText(this.textContent.trim(),this)">${esc(r[0])}</span></td>`;
+      html+=`<td><span class="desc">${esc(r[1])}</span>${r[3]?' <span class="xbadge">EXTRA</span>':''}</td>`;
+      html+=`<td><div class="btn-wrap">${hf?`<button class="fillbtn" onclick="openForm('${esc(r[0])}')">✏️ Fill</button>`:''}`;
+      html+=`<button class="cpbtn" onclick="copyText('${esc(r[0])}',document.querySelector('#${rid} .cmd-box'))">Copy</button></div></td></tr>`;
+      allRows.push({id:rid,cmd:r[0].toLowerCase(),desc:r[1].toLowerCase()});
+    });
+    html+=`</tbody></table></div>`;
+  });
+  html+=buildTools();
+  c.innerHTML=html;
+}
+
+function buildTools(){return `<div class="section" id="tools">
+<div class="sec-hdr"><span class="sec-dot" style="background:#0891b2"></span><span class="sec-title">🛠️ Interactive Tools</span></div>
+<div class="note">These tools generate the Amadeus command AND attempt live results when online. Click any output to copy it.</div>
+<div class="tool-wrap">
+<div class="tool-card"><div class="tool-hdr">⏰ Local Time Lookup</div>
+<div class="tool-label">City Code (3 letters)</div>
+<div class="tool-row"><input id="t-city" class="tinput sm" placeholder="CAI" maxlength="3" oninput="this.value=this.value.toUpperCase()"><button class="tbtn" onclick="getLocalTime()">Get Local Time</button></div>
+<div class="tool-label">Amadeus Command</div><div id="t-time-cmd" class="tout" onclick="copyText(this.textContent,this)" title="Click to copy"></div>
+<div class="tool-label" style="margin-top:8px">Local Time</div><div id="t-time-result" class="tout"></div></div>
+<div class="tool-card"><div class="tool-hdr">💱 Currency Converter</div>
+<div class="tool-label">From / Amount / To</div>
+<div class="tool-row"><input id="c-from" class="tinput sm" placeholder="USD" maxlength="3" oninput="this.value=this.value.toUpperCase()"><input id="c-amt" class="tinput md" placeholder="500" type="number" min="0"><input id="c-to" class="tinput sm" placeholder="KWD" maxlength="3" oninput="this.value=this.value.toUpperCase()"><button class="tbtn" onclick="convertCurrency()">Convert</button></div>
+<div class="tool-label">Amadeus Command</div><div id="c-cmd" class="tout" onclick="copyText(this.textContent,this)" title="Click to copy"></div>
+<div class="tool-label" style="margin-top:8px">Live Result</div><div id="c-result" class="tout"></div></div></div>
+<div class="tool-wrap">
+<div class="tool-card"><div class="tool-hdr">📅 Date Calculator</div>
+<div class="tool-label">Date + Days to add</div>
+<div class="tool-row"><input id="d-date" class="tinput md" placeholder="15APR" maxlength="6" oninput="this.value=this.value.toUpperCase()"><input id="d-days" class="tinput sm" placeholder="7" type="number"><button class="tbtn" onclick="calcDate()">Calculate</button></div>
+<div class="tool-label">Amadeus Command</div><div id="d-cmd" class="tout" onclick="copyText(this.textContent,this)" title="Click to copy"></div>
+<div class="tool-label" style="margin-top:8px">Result</div><div id="d-result" class="tout"></div></div>
+<div class="tool-card"><div class="tool-hdr">🔤 Quick Encode / Decode</div>
+<div class="tool-label">City name or 3-letter code</div>
+<div class="tool-row"><input id="e-input" class="tinput lg" placeholder="LONDON or LON" oninput="encodeHelper(this.value)"></div>
+<div class="tool-label">Amadeus Command</div><div id="e-cmd" class="tout" onclick="copyText(this.textContent,this)" title="Click to copy"></div>
+<div class="tool-label" style="margin-top:8px">Description</div><div id="e-result" class="tout"></div></div></div>
+</div>`;}
+
+function openForm(cmdKey){
+  const fid=CF[cmdKey];if(!fid)return;
+  const def=FD[fid];if(!def)return;curForm=def;
+  document.getElementById('mtitle').textContent=def.t;
+  document.getElementById('msub').textContent=def.s||'';
+  document.getElementById('mnote').textContent=def.n||'';
+  const mf=document.getElementById('mfields');
+  mf.innerHTML=def.f.map(f=>{
+    const u=f.u!==false?'style="text-transform:uppercase"':'';
+    if(f.sel){
+      const opts=f.sel.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('');
+      return `<div class="mf"><label>${f.l}${f.r?'<span style="color:#dc2626"> *</span>':''}</label><select id="mf-${f.id}">${opts}</select>${f.h?`<div class="hint">${f.h}</div>`:''}</div>`;
+    }
+    return `<div class="mf"><label>${f.l}${f.r?'<span style="color:#dc2626"> *</span>':''}</label><input id="mf-${f.id}" type="text" placeholder="${f.p||''}" ${f.max?`maxlength="${f.max}"`:''} ${u} autocomplete="off">${f.h?`<div class="hint">${f.h}</div>`:''}</div>`;
+  }).join('');
+  document.getElementById('mres-text').textContent='Fill in the fields above and click Generate';
+  document.getElementById('mres').style.background='#1a1a2e';
+  document.getElementById('mres').style.color='#e8e6f8';
+  document.getElementById('gbtn').textContent='⚡ Generate & Copy';
+  document.getElementById('mo').classList.add('show');
+  setTimeout(()=>{mf.querySelector('input,select')?.focus();},100);
+}
+
+function genAndCopy(){
+  if(!curForm)return;
+  const vals={};let ok=true;
+  curForm.f.forEach(f=>{
+    const el=document.getElementById('mf-'+f.id);if(!el)return;
+    let v=el.value.trim();
+    if(f.u!==false)v=v.toUpperCase();
+    if(f.r&&!v){el.style.borderColor='#dc2626';ok=false;}else el.style.borderColor='';
+    vals[f.id]=v;
+  });
+  if(!ok){
+    document.getElementById('mres-text').textContent='⚠️ Please fill in all required fields (marked *)';
+    document.getElementById('mres').style.background='#3d0a0a';
+    document.getElementById('mres').style.color='#f87171';return;
+  }
+  const result=curForm.b(vals);
+  document.getElementById('mres-text').textContent=result;
+  navigator.clipboard.writeText(result).then(()=>{
+    document.getElementById('mres').style.background='#0f3323';
+    document.getElementById('mres').style.color='#7de09e';
+    const btn=document.getElementById('gbtn');
+    btn.textContent='✅ Copied to Clipboard!';
+    setTimeout(()=>{btn.textContent='⚡ Generate & Copy';},2000);
+  }).catch(()=>{
+    document.getElementById('mres').style.background='#2a2000';
+    document.getElementById('mres').style.color='#fde047';
+    document.getElementById('gbtn').textContent='Click the code above to copy';
+    setTimeout(()=>{document.getElementById('gbtn').textContent='⚡ Generate & Copy';},3000);
+  });
+}
+
+function closeModal(){document.getElementById('mo').classList.remove('show');curForm=null;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+function buildNav(){
+  const nav=document.getElementById('sb-nav');
+  const G=[
+    {l:'Create PNR',ids:['signin','avail','sell','infoprice','names','pnr','remarks','display','osi','docs','ff']},
+    {l:'Fares & Pricing',ids:['fxd','pricing','fares','payment']},
+    {l:'Tickets',ids:['ticket','status','void']},
+    {l:'After Ticketing',ids:['refund','atc','manual','emd']},
+    {l:'Modify & Queue',ids:['modify','queue','misc']},
+    {l:'Interactive Tools',ids:['tools']},
+  ];
+  const allS=[...SECTIONS,{id:'tools',title:'Tools',icon:'🛠️',cmds:[]}];
+  let h='';
+  G.forEach(g=>{
+    h+=`<div class="nav-grp">${g.l}</div>`;
+    g.ids.forEach(id=>{
+      const s=allS.find(x=>x.id===id);if(!s)return;
+      const cnt=s.id==='tools'?'':s.cmds.filter(r=>!r[2]).length;
+      h+=`<div class="nav-item" id="nav-${s.id}" onclick="gotoSec('${s.id}')"><span class="ic">${s.icon||'•'}</span>${s.title}${cnt?`<span class="nc">${cnt}</span>`:''}`;
+      h+=`</div>`;
+    });
+  });
+  nav.innerHTML=h;
+}
+
+function gotoSec(id){
+  document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  document.getElementById('nav-'+id)?.classList.add('on');
+}
+
+function filterNav(q){
+  const v=q.toLowerCase();
+  document.querySelectorAll('.nav-item').forEach(el=>{el.style.display=(!v||el.textContent.toLowerCase().includes(v))?'':'none';});
+}
+
+function doSearch(q){
+  const v=q.trim().toLowerCase();let shown=0;
+  allRows.forEach(r=>{
+    const el=document.getElementById(r.id);if(!el)return;
+    const m=!v||r.cmd.includes(v)||r.desc.includes(v);
+    el.classList.toggle('hide',!m);if(m)shown++;
+  });
+  document.getElementById('res-count').textContent=v?`${shown} of ${allRows.length}`:`${allRows.length} total entries`;
+  SECTIONS.forEach(s=>{const el=document.getElementById(s.id);if(!el)return;el.style.display=(v&&!el.querySelectorAll('.cmd-row:not(.hide)').length)?'none':'';});
+}
+
+const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+function getLocalTime(){
+  const city=(document.getElementById('t-city').value||'').toUpperCase().trim();
+  const ce=document.getElementById('t-time-cmd'),re=document.getElementById('t-time-result');
+  if(!city||city.length!==3){re.textContent='Enter a 3-letter city code';re.className='tout err';return;}
+  ce.textContent=`DD ${city}`;ce.className='tout';
+  const tz=TZ[city];
+  if(tz){re.textContent=`${city} → ${new Intl.DateTimeFormat('en-GB',{timeZone:tz,weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())}`;re.className='tout result';}
+  else{re.textContent=`${city} not in local database. Use DD ${city} in Amadeus.`;re.className='tout';}
+}
+
+let rC={};
+function convertCurrency(){
+  const from=(document.getElementById('c-from').value||'USD').toUpperCase();
+  const amt=parseFloat(document.getElementById('c-amt').value)||100;
+  const to=(document.getElementById('c-to').value||'KWD').toUpperCase();
+  const ce=document.getElementById('c-cmd'),re=document.getElementById('c-result');
+  ce.textContent=`FQC${amt}${from}/${to}`;ce.className='tout';
+  re.textContent='Fetching rates...';re.className='tout';
+  if(rC[from]){applyR(rC[from],from,to,amt,re);return;}
+  fetch(`https://open.er-api.com/v6/latest/${from}`).then(r=>r.json()).then(d=>{
+    if(d.result==='success'){rC[from]=d.rates;applyR(d.rates,from,to,amt,re);}else throw 0;
+  }).catch(()=>{re.textContent='Live rates unavailable. Use the Amadeus command shown above.';re.className='tout';});
+}
+function applyR(rates,from,to,amt,el){
+  if(rates[to]){el.textContent=`${amt} ${from} = ${(amt*rates[to]).toFixed(4)} ${to}  (Rate: 1 ${from} = ${rates[to].toFixed(6)} ${to})`;el.className='tout result';}
+  else{el.textContent=`Currency code ${to} not found.`;el.className='tout';}
+}
+
+function calcDate(){
+  const ds=document.getElementById('d-date').value.toUpperCase().trim();
+  const days=parseInt(document.getElementById('d-days').value)||7;
+  document.getElementById('d-cmd').textContent=`DD${ds}/${days}`;
+  document.getElementById('d-cmd').className='tout';
+  const m=ds.match(/^(\d{1,2})([A-Z]{3})$/);
+  if(m){const mi=MONTHS.indexOf(m[2]);
+    if(mi>=0){const d=new Date(new Date().getFullYear(),mi,parseInt(m[1]));d.setDate(d.getDate()+days);
+      const re=document.getElementById('d-result');
+      re.textContent=`${ds} + ${days} days = ${String(d.getDate()).padStart(2,'0')}${MONTHS[d.getMonth()]}${d.getFullYear()}`;
+      re.className='tout result';return;}}
+  document.getElementById('d-result').textContent='Enter date as DDMTH (e.g. 15APR)';
+  document.getElementById('d-result').className='tout';
+}
+
+function encodeHelper(v){
+  const val=v.trim().toUpperCase();
+  const ce=document.getElementById('e-cmd'),re=document.getElementById('e-result');
+  if(!val){ce.textContent='';re.textContent='';return;}
+  if(val.length<=2){ce.textContent=`DNA ${val}`;re.textContent='Airline code decode';}
+  else if(val.length===3){ce.textContent=`DAC ${val}`;re.textContent='City / airport code decode';}
+  else{ce.textContent=`DAN ${val}`;re.textContent='Encode city name — use DNA + airline name to find an airline code';}
+  ce.className='tout';re.className='tout';
+}
+
+buildSections();buildNav();
+document.getElementById('res-count').textContent=`${allRows.length} total entries`;
+
+new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+    const ni=document.getElementById('nav-'+e.target.id);
+    if(ni){ni.classList.add('on');ni.scrollIntoView({block:'nearest'});}
+  }});
+},{root:null,rootMargin:'-20% 0px -60% 0px',threshold:0}).observe=((orig)=>function(el){orig.call(this,el);})(IntersectionObserver.prototype.observe);
+document.querySelectorAll('.section').forEach(s=>{
+  new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting){
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+      const ni=document.getElementById('nav-'+e.target.id);
+      if(ni){ni.classList.add('on');ni.scrollIntoView({block:'nearest'});}
+    }});
+  },{root:null,rootMargin:'-20% 0px -60% 0px',threshold:0}).observe(s);
+});
+setInterval(()=>{const c=(document.getElementById('t-city')?.value||'').toUpperCase();if(c.length===3&&TZ[c]&&document.getElementById('t-time-result')?.className.includes('result'))getLocalTime();},5000);
+</script>
+</body>
+</html>
