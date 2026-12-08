@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adel Flight-Tracking</title>
+<link rel="manifest" href="flight-tracker.webmanifest">
+<meta name="theme-color" content="#0d4a5a">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/flight-192.png">
+<link rel="apple-touch-icon" href="icons/flight-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flight Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -422,5 +430,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){dlg.classList.remov
 setLang(lang);
 run();
 }
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw-flight.js',{scope:'./adel-flight-tracking.html'}).catch(()=>{});});}
 </script>
 </body>
