@@ -53,6 +53,12 @@ h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:26px 0 18px;text-align:
 .go{flex:0 0 auto;background:var(--go);color:#fff;border:0;border-radius:12px;min-width:64px;min-height:60px;cursor:pointer;display:grid;place-items:center}
 .go:hover{filter:brightness(1.1)}
 .swap{flex:0 0 40px;align-self:center;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--go);font-size:18px}
+.ac-list{position:fixed;z-index:1000;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain}
+.ac-list div{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}
+.ac-list div:last-child{border-bottom:0}
+.ac-list div:hover,.ac-list div:active{background:rgba(20,136,62,.1)}
+.fld:has(input[data-list])::after{content:"▾";position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.fld:has(input[data-list]) input{padding-inline-end:22px}
 @media(max-width:600px){.search{flex-direction:column}.fld{flex-basis:auto}.go{width:100%}.swap{align-self:center}.tabs button{padding:10px 14px}}
 </style>
 <header class="hero">
@@ -243,10 +249,51 @@ const FORMS={
  route:()=>fld(t("from"),`<input id="fFrom" list="dlAp" value="${esc(apLong("CAI"))}">`)+`<button type="button" class="swap" id="swap" aria-label="swap">⇄</button>`+fld(t("to"),`<input id="fTo" list="dlAp" value="${esc(apLong("BEY"))}">`)+fld(t("date"),`<input id="fDate" type="date">`)+fld(t("airlineOpt"),`<input id="fAl" list="dlAl">`),
  airport:()=>fld(t("airport"),`<input id="fAp" list="dlAp" value="${esc(apLong("CAI"))}">`)+fld(t("date"),`<input id="fDate" type="date">`)+fld(t("time"),winSel("fWin"))+fld(t("dirLbl"),dirSel("fDir")),
  airline:()=>fld(t("airline"),`<input id="fAl" list="dlAl" value="${esc(alName("MS")+" (MS)")}">`)+fld(t("hub"),`<input id="fAp" list="dlAp" value="${esc(apLong("CAI"))}">`)+fld(t("date"),`<input id="fDate" type="date">`)+fld(t("time"),winSel("fWin"))+fld(t("dirLbl"),dirSel("fDir"))};
+/* ---------- airline/airport picker: Android Chrome shows a datalist only in the keyboard bar, so this draws a real scrollable list ---------- */
+const acBox=document.createElement("div");acBox.className="ac-list";acBox.hidden=true;acBox.setAttribute("role","listbox");document.body.appendChild(acBox);
+let acIn=null,acTyped=false;
+function acPlace(){
+ if(!acIn||acBox.hidden)return;
+ const r=acIn.closest(".fld").getBoundingClientRect(),vv=window.visualViewport,bot=vv?vv.offsetTop+vv.height:innerHeight,topv=vv?vv.offsetTop:0;
+ const below=bot-r.bottom-8,above=r.top-topv-8,up=below<170&&above>below;
+ acBox.style.left=r.left+"px";acBox.style.width=r.width+"px";acBox.style.maxHeight=Math.max(120,Math.min(320,up?above:below))+"px";
+ acBox.style.top=(up?r.top-4-acBox.offsetHeight:r.bottom+4)+"px";
+}
+function acRender(){
+ if(!acIn)return;
+ const q=acIn.value.trim().toLowerCase(),dl=document.getElementById(acIn.dataset.list);
+ const all=dl?[...dl.options].map(o=>o.value):[],m=q?all.filter(v=>v.toLowerCase().includes(q)):all;
+ acBox.innerHTML=m.map(v=>`<div role="option">${esc(v)}</div>`).join("");
+ acBox.hidden=!m.length;acBox.scrollTop=0;acPlace();
+}
+function acClose(){
+ if(!acIn)return;
+ if(!acIn.value&&!acTyped)acIn.value=acIn.dataset.prev||"";
+ acBox.hidden=true;acIn=null;
+}
+function acWire(){
+ for(const el of $("#form").querySelectorAll("input[list]")){
+  el.dataset.list=el.getAttribute("list");el.removeAttribute("list");el.autocomplete="off";
+  el.addEventListener("focus",()=>{if(acIn&&acIn!==el)acClose();acIn=el;acTyped=false;el.dataset.prev=el.value;el.value="";acRender();
+   if(matchMedia("(max-width:600px)").matches)setTimeout(()=>{if(acIn===el){el.closest(".fld").scrollIntoView({block:"start",behavior:"smooth"});setTimeout(acPlace,350)}},300)});
+  el.addEventListener("input",()=>{acTyped=true;acRender()});
+  el.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Tab")acClose()});
+ }
+}
+acBox.addEventListener("mousedown",e=>e.preventDefault());
+acBox.addEventListener("click",e=>{
+ const o=e.target.closest("[role=option]");if(!o||!acIn)return;
+ const el=acIn;el.value=o.textContent;el.dataset.prev=el.value;acTyped=true;acClose();el.blur();
+ el.dispatchEvent(new Event("change",{bubbles:true}));
+});
+document.addEventListener("pointerdown",e=>{if(acIn&&e.target!==acIn&&!acBox.contains(e.target))acClose()},true);
+addEventListener("resize",acPlace);addEventListener("scroll",acPlace,true);
+if(window.visualViewport){visualViewport.addEventListener("resize",acPlace);visualViewport.addEventListener("scroll",acPlace)}
 const TABS=[["flight","tabFlight"],["route","tabRoute"],["airport","tabAirport"],["airline","tabAirline"]];
 function drawForm(){
  $("#tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-tab="${k}">${esc(t(l))}</button>`).join("");
  $("#form").innerHTML=FORMS[tab]()+goBtn+`<datalist id="dlAl">${alOpts()}</datalist><datalist id="dlAp">${apOpts()}</datalist>`;
+ acBox.hidden=true;acIn=null;acWire();
  $("#fDate").value=today();
  if($("#fWin")){const h=new Date().getHours();$("#fWin").value=String(Math.floor(h/6))}
  if($("#fAl")&&$("#fAp")&&tab==="airline")$("#fAl").addEventListener("change",()=>{const a=alBy(parseAirline($("#fAl").value));if(a)$("#fAp").value=apLong(a[3])});
