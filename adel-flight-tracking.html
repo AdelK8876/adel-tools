@@ -333,11 +333,12 @@ function status(g){
  const s=String(g.status||"Unknown"),d=g.dep||{},a=g.arr||{};
  if(/Cancel/.test(s))return"cancelled";if(s==="Diverted")return"diverted";
  if(s==="Arrived")return"arrived";if(s==="Landed")return"landed";if(/EnRoute|Approaching/.test(s))return"inair";if(s==="Departed")return"departed";
- if(s==="Delayed")return"delayed";
- const sch=ms(d.scheduledTime?.utc),rev=ms(best(d)?.utc);
- if(s==="Unknown"){const now=Date.now(),dt=rev||sch,at=ms(best(a)?.utc)||ms(a.scheduledTime?.utc);
-  if(at&&now>at)return"landed";if(dt&&now>dt)return"inair";if(!dt)return"unknown"}
- if(rev&&sch&&rev-sch>15*60000)return"delayed";
+ // AeroDataBox often keeps "Expected", "CheckIn", "Boarding" or "GateClosed" after take-off when it has no live tracking for the flight, so check the clock too
+ const now=Date.now(),sch=ms(d.scheduledTime?.utc),rev=ms(best(d)?.utc),dt=rev||sch,at=ms(best(a)?.utc)||ms(a.scheduledTime?.utc);
+ if(at&&now>at)return"landed";
+ if(dt&&now>dt)return"inair";
+ if(s==="Delayed"||(rev&&sch&&rev-sch>15*60000))return"delayed";
+ if(s==="Unknown"&&!dt)return"unknown";
  return"ontime";
 }
 
