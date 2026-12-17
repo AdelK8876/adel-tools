@@ -209,7 +209,10 @@ header h1 {
 .source-btn:hover { border-color: var(--accent-dim); color: var(--accent); transform: translateY(-1px); }
 .source-btn.timatic { border-color: var(--accent-dim); color: var(--accent); }
 .source-btn.timatic:hover { background: rgba(107,166,207,0.1); }
+.source-btn.traveldoc { border-color: #4a9fe0; color: #7cc0f5; font-weight: 600; }
+.source-btn.traveldoc:hover { background: rgba(74,159,224,0.14); border-color: #4a9fe0; color: #9fd2ff; }
 .source-btn .ext { opacity: 0.6; font-size: 10px; }
+.traveldoc-note { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
 .save-route-btn {
   flex: 0 0 auto;
   background: var(--accent);
@@ -627,11 +630,13 @@ body[dir="rtl"] .verify-row .verify-btn { margin-left: 0; margin-right: auto; }
     </div>
   </div>
   <div class="action-buttons">
+    <a class="source-btn traveldoc" id="btnTraveldoc" href="https://klm.traveldoc.aero/" target="_blank" rel="noopener">🛬 <span data-i18n="openTraveldoc">TravelDoc (KLM) — full check</span> <span class="ext">↗</span></a>
     <a class="source-btn timatic" id="btnTimatic" target="_blank" rel="noopener">🚀 <span data-i18n="openTimatic">Open in Timatic</span> <span class="ext">↗</span></a>
     <a class="source-btn" id="btnPassportindex" target="_blank" rel="noopener">🌐 <span data-i18n="openPassportindex">Passportindex</span> <span class="ext">↗</span></a>
     <a class="source-btn" id="btnGoogle" target="_blank" rel="noopener">🔍 <span data-i18n="openGoogle">Google search</span> <span class="ext">↗</span></a>
     <button class="source-btn save-route-btn" onclick="saveCurrentRoute()">⭐ <span data-i18n="saveRoute">Save route</span></button>
   </div>
+  <p class="traveldoc-note" data-i18n="traveldocNote">💡 TravelDoc is the most complete check — visa, health, customs and pets in one result. It doesn't pre-fill from here, so choose the route, passport and dates inside its form.</p>
 </div>
 
 <!-- Saved routes -->
@@ -794,13 +799,15 @@ function getCountry(code) {
 const I18N = {
   en: {
     title: 'Visa Hub',
-    subtitle: 'Quick launcher for visa rules · Timatic · Passportindex',
+    subtitle: 'Quick launcher for visa rules · TravelDoc · Timatic · Passportindex',
     back: '← Toolkit',
     disclaimerTitle: 'Always verify before quoting:',
     disclaimerText: ' Visa rules change frequently. This tool is a quick launcher, not a source of truth. ALWAYS confirm with IATA Timatic or the destination embassy before giving customers any answer.',
     lookupTitle: '🔍 Lookup a route',
     passportLabel: '🛂 Passenger passport',
     destLabel: '✈️ Destination',
+    openTraveldoc: 'TravelDoc (KLM) — full check',
+    traveldocNote: '💡 TravelDoc is the most complete check — visa, health, customs and pets in one result. It doesn\'t pre-fill from here, so choose the route, passport and dates inside its form.',
     openTimatic: 'Open in Timatic',
     openPassportindex: 'Passportindex',
     openGoogle: 'Google search',
@@ -841,13 +848,15 @@ const I18N = {
   },
   ar: {
     title: 'دليل التأشيرات',
-    subtitle: 'مشغّل سريع لقواعد التأشيرات · تيماتيك · باسبورت إندكس',
+    subtitle: 'مشغّل سريع لقواعد التأشيرات · ترافل دوك · تيماتيك · باسبورت إندكس',
     back: '← الأدوات',
     disclaimerTitle: 'تحقّق دائماً قبل الإجابة:',
     disclaimerText: ' قواعد التأشيرة تتغير باستمرار. هذه الأداة مشغّل سريع، ليست مصدراً موثوقاً. تأكّد دائماً من IATA Timatic أو سفارة الوجهة قبل إعطاء العميل أي إجابة.',
     lookupTitle: '🔍 ابحث عن مسار',
     passportLabel: '🛂 جواز سفر المسافر',
     destLabel: '✈️ الوجهة',
+    openTraveldoc: 'ترافل دوك (KLM) — فحص كامل',
+    traveldocNote: '💡 ترافل دوك هو الفحص الأشمل — التأشيرة والصحة والجمارك والحيوانات الأليفة في نتيجة واحدة. لا يُعبّأ تلقائياً من هنا، لذا اختر المسار وجواز السفر والتواريخ داخل النموذج.',
     openTimatic: 'فتح في Timatic',
     openPassportindex: 'Passportindex',
     openGoogle: 'بحث Google',
@@ -1218,6 +1227,7 @@ function renderRoute(r) {
     html += '</div>';
 
     html += '<div class="detail-sources">';
+    html += '<a class="source-btn traveldoc" href="https://klm.traveldoc.aero/" target="_blank" rel="noopener">🛬 TravelDoc <span class="ext">↗</span></a>';
     html += '<a class="source-btn timatic" href="' + escapeAttr(timaticUrl(r.passport, r.dest)) + '" target="_blank" rel="noopener">🚀 Timatic <span class="ext">↗</span></a>';
     html += '<a class="source-btn" href="' + escapeAttr(passportindexUrl(r.passport, r.dest)) + '" target="_blank" rel="noopener">🌐 Passportindex <span class="ext">↗</span></a>';
     html += '<a class="source-btn" href="' + escapeAttr(googleUrl(r.passport, r.dest)) + '" target="_blank" rel="noopener">🔍 Google <span class="ext">↗</span></a>';
