@@ -35,7 +35,7 @@ button,input{font:inherit}
 .sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--border);flex-wrap:wrap}
 .sec-hdr h2{font-size:16px}
 .g{font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;color:#fff}
-.g.Sabre{background:#b80000}.g.Amadeus{background:#1d4ed8}.g.General{background:#5b5548}
+.g.Sabre{background:#b80000}.g.Amadeus{background:#1d4ed8}.g.Travelport{background:#047857}.g.General{background:#5b5548}
 .part{font-size:11px;color:var(--muted);margin-left:auto}
 .list{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
 .row{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:14px;padding:8px 12px;border-bottom:1px solid #f0ede8;align-items:center}
@@ -580,6 +580,7 @@ const SECTIONS=[
  ["TTF/ALL", "Remove all TST flags"],
  ["TTP/T1", "Issue the new ticket (T1 = TST number). Also TTP/P2/S4 or TTP/T3"],
  ["HE REISSUE", "Amadeus help page for reissues"]]},
+{id:'t-intro',title:'My Travelport notes',icon:'🧭',gds:'Travelport',part:'Travelport · Galileo/Apollo',rows:[["","Ready for your Travelport (Galileo / Apollo / Worldspan) tricks. Send them part by part, the same way we did Sabre and Amadeus, and I'll add them here under this section.","n"]]},
 {id:'g-fbc',title:'Read a fare basis code',icon:'🔤',gds:'General',part:P1,rows:[
  ['Example: QLWE21NR','','h'],
  ['Q    Booking class\nL    Season: L low, J or K shoulder, H high\nW    Day: W weekend, X midweek\nE    Trip: E excursion (round trip), A one way\n21   Must be booked 21 days before\nNR   Non-refundable','','p'],
@@ -618,8 +619,8 @@ $('secs').innerHTML=SECTIONS.map(s=>`<section class="section" id="${s.id}" data-
  t==='p'?`<div class="row full"><pre>${esc(c)}</pre>${tag(u)}</div>`:
  t==='n'?`<div class="row full desc">💡 ${esc(d)}${tag(u)}</div>`:
  `<div class="row"><button class="cmd" title="Copy">${esc(c)}</button><div class="desc">${esc(d)}${tag(t)}</div></div>`).join('')+'</div></section>').join('');
-$('sb-nav').innerHTML=['Sabre','Amadeus','General'].map(g=>`<div class="nav-grp">${g}</div>`+SECTIONS.filter(s=>s.gds===g).map(s=>`<button class="nav-item" data-to="${s.id}"><span aria-hidden="true">${s.icon}</span><span dir="auto">${esc(s.title)}</span></button>`).join('')).join('');
-$('chips').innerHTML=['All','Sabre','Amadeus','General','CHECK'].map(g=>`<button class="chip${g==='All'?' on':''}" data-g="${g}">${g==='CHECK'?'To check':g}</button>`).join('');
+$('sb-nav').innerHTML=['Sabre','Amadeus','Travelport','General'].map(g=>`<div class="nav-grp">${g}</div>`+SECTIONS.filter(s=>s.gds===g).map(s=>`<button class="nav-item" data-to="${s.id}"><span aria-hidden="true">${s.icon}</span><span dir="auto">${esc(s.title)}</span></button>`).join('')).join('');
+$('chips').innerHTML=['All','Sabre','Amadeus','Travelport','General','CHECK'].map(g=>`<button class="chip${g==='All'?' on':''}" data-g="${g}">${g==='CHECK'?'To check':g}</button>`).join('');
 function apply(){
  const v=$('q').value.trim().toLowerCase();let n=0;
  document.querySelectorAll('.section').forEach(s=>{
