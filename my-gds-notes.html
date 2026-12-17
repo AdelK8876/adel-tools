@@ -91,6 +91,7 @@ const P1='Part 1 · Dec 2026';
 const P2='Part 2 · AF/KLM Amadeus';
 const P3='Part 3 · AF/KLM Amadeus';
 const P4='Part 4 · Amadeus pricing & profiles';
+const P5='Part 5 · Amadeus (more notes)';
 const SECTIONS=[
 {id:'s-display',title:'Open & read a PNR',icon:'📄',gds:'Sabre',part:P1,rows:[
  ['*N','Names'],['*P9','Phone numbers'],['*P5H','Historical remarks'],['*.','UDID remark, to check the itinerary number'],
@@ -718,6 +719,65 @@ const SECTIONS=[
  ["PXN/-ILIC", "Blind-deactivate a traveller profile by name"],
  ["PLX", "List deactivated profiles (kept 30 days)"],
  ["PR", "Reactivate the displayed profile"]]},
+{id:"a5-penalty",title:"Penalty codes — every airline (GGAMASATAX)",icon:"⚖️",gds:'Amadeus',part:P5,rows:[
+ ["", "GGAMASATAX opens the Amadeus help page listing each airline's change / no-show penalty code. The actual amount still comes from the fare rule.", "n"],
+ ["GGAMASATAX", "Show the penalty-code help page for all airlines"],
+ ["Airline → penalty code (from the help page)", "", "h"],
+ ["AMERICAN AIRLINES      REISSUE AT AA OFFICE\nAIR CANADA             CP\nAEGEAN AIRLINES        DE   (no-show DU)\nAIR CHINA              OC\nAIR INDIA              OD\nALITALIA               XP\nBIMAN BANGLADESH       OD\nCHINA SOUTHERN         DU\nDELTA AIRLINES         XP\nEGYPTAIR               CP\nEMIRATES               OD\nETHIOPIAN AIRLINES     OA\nETIHAD AIRWAYS         XP\nFLY DUBAI              CP\nGARUDA INDONESIA       XP\nGULF AIR               OA   (no-show OB)\nHAHN AIR LINES         DU\nJET AIRWAYS            OA   (no-show EMD)\nKENYA AIRWAYS          CP\nKOREAN AIR             OD\nKUWAIT AIRWAYS         RF\nLUFTHANSA              DU\nMALAYSIA AIRLINES      OD   (no-show OB)\nNASAIR                 XP\nNILE AIR               CP\nOMAN AIR               XP\nPEGASUS AIRLINES       CP\nPHILIPPINE AIRLINES    OD\nQATAR AIRWAYS          XP\nROYAL AIR MAROC        XP\nSAUDI GULF AIRLINES    OA   (no-show OB)\nSINGAPORE AIRLINES     OA\nSOUTH AFRICAN AIRWAYS  DU\nTURKISH AIRLINES       CP\nUNITED AIRLINES        XP   (no-show CP)", "", "p"]]},
+{id:"a5-addr-ffa",title:"Address (AB / AM) & frequent flyer (FFA)",icon:"🏠",gds:'Amadeus',part:P5,rows:[
+ ["Billing & mailing address", "", "h"],
+ ["AB//CY-Vodafone Egypt/NA-Mr Ahmed/A1-Helwan/CI-Cairo/CO-Egypt/ZP-00000/P1", "Billing address (CY company, NA name, A1 street, CI city, CO country, ZP postcode)"],
+ ["AM/H//NA-Mr Ahmed/A1-Garden City/CI-Cairo/CO-Egypt/ZP-2356", "Mailing address — to keep an address so you can write to the customer later"],
+ ["Frequent flyer (FFA)", "", "h"],
+ ["", "The name on the miles card must match the name in the booking exactly, or the airline won't credit the miles.", "n"],
+ ["FFDMS[card no]", "Display / check a miles card — do this before booking to see how the name is written on it"],
+ ["FFAMS[card no]", "Add the miles card while creating a new booking"],
+ ["FFNIB[card no]", "Add the miles card to an existing booking, any time after it's open"],
+ ["FFNIB-AA,IB[card no]", "Add the card for two airlines at once (AA, IB)"],
+ ["VFFDMS", "Show which airlines have a mileage agreement with MS"],
+ ["VFFD  (or VFFDIB)  then  FFNIB-card no,AA", "Two steps: check whether two airlines share a mileage agreement, then add the card. E.g. flying MS on an IB card — if MS & IB have a deal, the miles still count on MS"],
+ ["Tell the airline about a passenger (OS)", "", "h"],
+ ["OS MS VIP-.../P1/S2", "Service message to the airline (OS = service entry, MS = airline, VIP = important passenger). Write what you want to tell the airline about this passenger"]]},
+{id:"a5-fxd2",title:"Master Pricer (FXD) — round trips & passengers",icon:"🔁",gds:'Amadeus',part:P5,rows:[
+ ["", "More FXD lowest-fare examples: round trips and passenger mixes. Descriptions كما في ملاحظاتي.", "n"],
+ ["FXDCAI/D15JANJED/D25JANCAI", "One adult, round trip (out 15 Jan CAI-JED, back 25 Jan JED-CAI)"],
+ ["FXD2CAI/D15JANJED/D25JANCAI//PAX/1/RCH/INF/1", "Adult + child + infant"],
+ ["FXD2CAI/D15JANJED/D25JANCAI//PAX/1/RCH", "Adult + child only"],
+ ["FXDCAI/D15JANJED/D25JANCAI//PAX/1/INF/1", "Adult + infant"],
+ ["FXDCAI/D15JANJED/D25JANCAI//RCH", "Child only"],
+ ["FXD3CAI/D11SEPJED//PAX/1/RCH/1/INF/1/PB15000", "Adult + child + infant, with a price cap of 15000"],
+ ["FXD3CAI/D11SEPJED//PAX/1/RCH/1/INF/1/PB20000/AMS", "Same, price cap 20000, on one airline (MS)"],
+ ["FXDCAI/D15JANJED/D5FEBCAI//KC", "Business class (KC)"],
+ ["FXDCAI/D15JANJED/D5FEBCAI//AMS", "On one airline (MS)"],
+ ["FXDCAI/D15JANJED/D5FEBCAI//AMS,SV,KU", "On up to 3 airlines (MS, SV, KU)"],
+ ["FXDCAI/D15JANJED/D5FEBCAI//PB2000", "Price cap: no more than 2000"],
+ ["FXD5CAI/D15JANJED/D5FEBCAI", "Ask for 5 price options"]]},
+{id:"a5-queue",title:"Queues — enter, work & create (QT)",icon:"📨",gds:'Amadeus',part:P5,rows:[
+ ["QT", "Open your office queues"],
+ ["Columns on the queue display:\n TTL   bookings still waiting, not yet worked\n ADDS  all bookings that ever arrived on the queue\n IW    all bookings you have already worked", "", "p"],
+ ["Moving inside a queue", "", "h"],
+ ["QD", "Open a booking and jump to the next one WITHOUT taking it off the queue"],
+ ["QN", "Take the current booking off the queue and show the next one"],
+ ["QI", "Leave the queue completely"],
+ ["Create your own queue", "", "h"],
+ ["QA35C1", "Create queue 35, category 1  (system replies QUEUE ACTIVATED)"],
+ ["QAQ35HUSSEIN", "Name queue 35 (e.g. HUSSEIN)  (system replies OK)"],
+ ["QTQ", "List the queues, so you see the one you created"],
+ ["QE35", "From inside a PNR, send that booking to queue 35"],
+ ["QK35", "Remove the queue when you no longer need it"]]},
+{id:"a5-name",title:"Name entry — adults, children & infants (NM)",icon:"👤",gds:'Amadeus',part:P5,rows:[
+ ["Adult", "", "h"],
+ ["NM1ABUAZIZA/HUSSEIN MR", "One passenger — NM1 family/first title"],
+ ["NM2ABUAZIZA/HUSSEIN MR/MOHAMED MR", "Two passengers, same family name"],
+ ["NM1ABUAZIZA/HUSSEIN MR 1KHAMIS/AHMED MR", "Two passengers, each a different family name"],
+ ["NM2NAGY/HUSSEIN MR/ZIAD MR1KHAMIS/AHMED MR", "Three passengers: two share a family name, one is different"],
+ ["NM2NAGY/HUSSEIN MR/MOHAMED MR2KHAMIS/AHMED MR/MONA MS", "Two + two: two in one family, two in another"],
+ ["Child (CHD)", "", "h"],
+ ["NM1HUSSEIN/MOHAMED(CHD)(ID DOB 07JUL02)", "One child, with date of birth"],
+ ["NM2HUSSEIN/MOHAMED(CHD)(ID DOB 07JUL02)/ZIAD(CHD)(ID DOB 30NOV04)", "Two children, same family name"],
+ ["Infant (INF)", "", "h"],
+ ["NM1HUSSEIN/AHMED(INF 17MAY06)", "Infant travelling with a parent of the same family name"],
+ ["NM1NAGY/HUSSEIN MR(INF AHMED/AHMED/18JUL07)", "Infant with a parent of a different family name"]]},
 {id:'g-fbc',title:'Read a fare basis code',icon:'🔤',gds:'General',part:P1,rows:[
  ['Example: QLWE21NR','','h'],
  ['Q    Booking class\nL    Season: L low, J or K shoulder, H high\nW    Day: W weekend, X midweek\nE    Trip: E excursion (round trip), A one way\n21   Must be booked 21 days before\nNR   Non-refundable','','p'],
