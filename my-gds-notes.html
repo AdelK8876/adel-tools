@@ -1116,10 +1116,11 @@ document.addEventListener('click',e=>{
  const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(ok)done()};
  navigator.clipboard?navigator.clipboard.writeText(t).then(done).catch(old):old();
 });
-/* ===== TAX CALCULATOR: same formulas as my Excel =====
+/* ===== TAX CALCULATOR: same formulas as my Excel, plus TA in TTL =====
    Diff = new - old.  Converted = diff x rate (KURZ).
    TOTAL = fare diff + tax diff + TA + penalty + reissue.
-   TTL (converted) = converted fare + converted taxes + its own penalty + its own reissue. */
+   TTL (converted) = converted fare + converted taxes + its own TA + penalty + reissue.
+   TA = travel agency fee. */
 (()=>{
  const KEY='adel-tax-calc',ROWS=22,PAX=['ADULT','INFANT'];
  let pax='ADULT',data={};
@@ -1132,6 +1133,7 @@ document.addEventListener('click',e=>{
  <tr><td class="tc-l">FARE</td><td class="c-old">${inp('fo','Old fare')}</td><td class="c-new">${inp('fn','New fare')}</td><td class="c-diff" id="tc-fd"></td><td class="c-cur" id="tc-fc"></td></tr>
  ${Array.from({length:ROWS},(_,i)=>`<tr data-r="${i}"><td class="c-code">${inp('c'+i,'Tax code '+(i+1),'tc-up',i?'':'YQ')}</td><td class="c-old">${inp('o'+i,'Old tax '+(i+1))}</td><td class="c-new">${inp('n'+i,'New tax '+(i+1))}</td><td class="c-diff"></td><td class="c-cur"></td></tr>`).join('')}
  <tr><td colspan="3" class="tc-l">TTL TAX</td><td class="tc-l" id="tc-td"></td><td class="tc-l" id="tc-tc"></td></tr>
+ <tr class="tc-conv"><td colspan="4" class="c-code tc-l">TA (converted)</td><td>${inp('cta','Travel agency fee in the converted currency')}</td></tr>
  <tr class="tc-conv"><td colspan="4" class="c-pen tc-l">PENALTY (converted)</td><td>${inp('cp','Penalty in the converted currency')}</td></tr>
  <tr class="tc-conv"><td colspan="4" class="c-re tc-l">REISSUE (converted)</td><td>${inp('cr','Reissue in the converted currency')}</td></tr>
  <tr class="tc-conv"><td colspan="4" class="c-red">TTL <span id="tc-cn"></span></td><td class="tc-l" id="tc-ct"></td></tr></table>
@@ -1156,7 +1158,7 @@ document.addEventListener('click',e=>{
   $('tc-td').textContent=fmt(td);$('tc-tc').textContent=conv(td,tr);
   $('tc-total').textContent=fmt(fd+td+g('ta')+g('pen')+g('re'));
   const needF=fr===null&&fd!==0,needT=tr===null&&td!==0,any=fr!==null||tr!==null;
-  $('tc-ct').textContent=any&&!needF&&!needT?fmt(fd*(fr||0)+td*(tr||0)+g('cp')+g('cr'),1):'';
+  $('tc-ct').textContent=any&&!needF&&!needT?fmt(fd*(fr||0)+td*(tr||0)+g('cta')+g('cp')+g('cr'),1):'';
   const u=k=>String(d[k]||'').trim().toUpperCase(),tf=u('tFrom'),ff=u('fFrom'),tt=u('tTo'),ft=u('fTo'),w=[];
   $('tc-tn').textContent=tf&&ff&&tf!==ff?'':ff||tf;$('tc-cn').textContent=tt&&ft&&tt!==ft?'':ft||tt;
   $('tc-total').closest('table').classList.toggle('tc-empty',!!(tf&&ff&&tf!==ff));
@@ -1164,9 +1166,9 @@ document.addEventListener('click',e=>{
   if(tf&&ff&&tf!==ff)w.push(`⚠ Fare is in ${ff} and taxes are in ${tf}, so the red TOTAL mixes two currencies. Use TTL (converted).`);
   if(tt&&ft&&tt!==ft)w.push('⚠ The two TO currencies are different.');
   if(any&&needF)w.push('⚠ Type the FARE rate (KURZ) to see TTL.');if(any&&needT)w.push('⚠ Type the TAX rate (KURZ) to see TTL.');
-  if(any&&g('ta'))w.push('TA is not in TTL (converted), same as my Excel.');
+  if(any&&g('ta')&&!has('cta'))w.push('⚠ Type the TA fee in the converted currency too, so it is counted in TTL.');
   $('tc-warn').innerHTML=w.map(esc).join('<br>');
-  box.querySelectorAll('.tc-conv').forEach(t=>t.classList.toggle('tc-empty',!any&&!has('cp')&&!has('cr')));
+  box.querySelectorAll('.tc-conv').forEach(t=>t.classList.toggle('tc-empty',!any&&!has('cta')&&!has('cp')&&!has('cr')));
   box.querySelectorAll('.tc-rate').forEach((t,i)=>t.classList.toggle('tc-empty',!has('tf'[i]+'Rate')));
  }
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
