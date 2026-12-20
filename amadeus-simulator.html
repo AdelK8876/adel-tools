@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amadeus Simulator</title>
+<style>
+:root{--navy:#0d1b3e;--blue:#005eb8;--amber:#e8940a;--bg:#eef1f6;--card:#fff;--line:#d5dbe6;--text:#16203a;--soft:#55607a;--ok:#14713a;--term:#0a1230;--tt:#dfe7ff}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.55 'Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px 16px;padding:10px 18px;flex-wrap:wrap}
+header h1{font-size:19px;font-weight:700}
+header a{color:#cfdcff;font-size:14px}
+header .sp{flex:1}
+.lang{display:flex;border:1px solid #5f70a0;border-radius:7px;overflow:hidden}
+.lang button{background:none;border:0;color:#fff;padding:7px 12px;min-height:38px}
+.lang button.on{background:#fff;color:var(--navy);font-weight:700}
+.live{background:#fff3d9;color:#6d4300;padding:6px 18px;font-size:13.5px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:14px;padding:14px 18px}
+#side,#term{min-height:0;display:flex;flex-direction:column;border-radius:10px;overflow:hidden}
+#side{background:var(--card);border:1px solid var(--line)}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:11px 4px;min-height:46px;color:var(--soft);font-weight:600}
+#tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+#panel{flex:1;overflow:auto;padding:16px}
+#panel h2{font-size:17px;margin-bottom:6px}
+#panel h3{font-size:14px;color:var(--soft);margin:16px 0 6px}
+#panel p{margin-bottom:10px}
+.muted{color:var(--soft);font-size:14px}
+.row{display:flex;width:100%;align-items:center;gap:10px;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 4px;min-height:46px}
+.row:hover{background:#f3f6fc}
+.row .n{min-width:24px;color:var(--soft);font-variant-numeric:tabular-nums}
+.row .d{margin-inline-start:auto;color:var(--ok);font-weight:700;font-size:13px;white-space:nowrap}
+.step{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:8px;color:var(--soft)}
+.step.now{border-color:var(--blue);background:#f2f7ff;color:var(--text)}
+.step.done{background:#f1f8f3}
+.step .st{font-size:13px;font-weight:700;color:var(--ok)}
+code,.cmd{font-family:Consolas,'Courier New',monospace;direction:ltr;unicode-bidi:isolate}
+.cmd{display:inline-block;max-width:100%;text-align:left;overflow-wrap:anywhere;background:var(--term);color:#fff;border:0;border-radius:6px;padding:7px 11px;margin-top:8px;min-height:38px;font-size:14px}
+.cmd:hover{background:#1d2b62}
+.step:not(.now) .cmd{background:#e8ecf5;color:var(--text)}
+.btn{background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:8px;padding:8px 16px;min-height:42px;font-weight:600}
+.btn.alt{background:#fff;color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.win{background:#e5f4ea;color:var(--ok);border-radius:9px;padding:12px;font-weight:600;margin:10px 0}
+.hint{background:#fff7e6;border-radius:9px;padding:10px 12px;margin:10px 0}
+.ans{display:block;width:100%;text-align:start;background:#fff;border:1px solid #9aa7c2;border-radius:8px;padding:10px 12px;margin-bottom:8px;min-height:46px;overflow-wrap:anywhere}
+.ans:disabled{cursor:default;color:var(--text)}
+.ans.good{background:#e5f4ea;border-color:var(--ok)}.ans.wrong{background:#fdeaea;border-color:#a32020}
+#find{width:100%;border:1px solid #9aa7c2;border-radius:8px;padding:9px 12px;min-height:44px}
+.ce{padding:9px 0;border-bottom:1px solid var(--line)}.ce .cmd{margin:0 0 3px}
+#term{background:var(--term);color:var(--tt)}
+#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #2a3768;font-size:13.5px;flex-wrap:wrap}
+#bar span{flex:1;min-width:120px;color:#aebbe6}
+#bar button{background:none;border:1px solid #4b5b94;border-radius:6px;color:#dfe7ff;padding:5px 11px;min-height:36px}
+#out{flex:1;overflow:auto;padding:12px 14px;direction:ltr;text-align:left}
+#out pre{font:13.5px/1.5 Consolas,'Courier New',monospace;white-space:pre;margin-bottom:12px;width:max-content;min-width:100%}
+#out .in{color:#ffcf70;margin-bottom:2px}
+#out .er{color:#ffb3b3;margin-bottom:4px}
+.coach{background:#1b2858;border-inline-start:4px solid var(--amber);border-radius:6px;padding:8px 12px;margin:0 0 14px;max-width:640px;font-size:14.5px;color:#f2f5ff;position:sticky;left:0}
+#f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #2a3768;direction:ltr}
+#in{flex:1;min-width:0;background:#141f49;border:1px solid #5264a3;border-radius:7px;color:#fff;font:16px Consolas,'Courier New',monospace;padding:9px 12px;min-height:46px;text-transform:uppercase}
+#in::placeholder{color:#a3b0da;text-transform:none}
+#f button{background:var(--amber);color:#1b1200;border:0;border-radius:7px;font-weight:700;padding:0 18px;min-height:46px}
+@media(max-width:860px){html,body{height:auto}main{display:block;padding:10px}#side{margin-bottom:10px}#panel{overflow:visible;padding:14px}#term{height:min(78vh,620px)}#out pre{font-size:12px}#tabs button{font-size:14px}header{padding:10px 12px}.step:not(.now){display:none}#panel h2{font-size:16px}.live{padding:6px 12px}}
+</style>
+</head>
+<body>
+<header><h1 data-t="title"></h1><a href="index.html" data-t="home"></a><a href="amadeus-quick-reference.html" data-t="ref"></a><span class="sp"></span><div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ar" lang="ar">عربي</button></div></header>
+<div class="live" data-t="note"></div>
+<main>
+<section id="side"><div id="tabs" role="tablist"></div><div id="panel" role="tabpanel"></div></section>
+<section id="term"><div id="bar"><span id="stat"></span><button id="cls" data-t="clear"></button><button id="rst" data-t="reset"></button></div>
+<div id="out" role="log" aria-live="polite" tabindex="0"></div>
+<form id="f"><input id="in" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button data-t="send"></button></form></section>
+</main>
+<script>
+/* Adel's Amadeus practice simulator: command engine. Training data only, no connection to any booking system. */
+const OFFICE='LEBAK2100';
+const AP={
+BEY:['BEIRUT','RAFIC HARIRI INTL','LB',33.8,35.5,'Asia/Beirut'],CAI:['CAIRO','CAIRO INTL','EG',30.1,31.4,'Africa/Cairo'],HRG:['HURGHADA','HURGHADA INTL','EG',27.2,33.8,'Africa/Cairo'],SSH:['SHARM EL SHEIKH','SHARM EL SHEIKH INTL','EG',28,34.4,'Africa/Cairo'],HBE:['ALEXANDRIA','BORG EL ARAB','EG',30.9,29.7,'Africa/Cairo'],
+DXB:['DUBAI','DUBAI INTL','AE',25.3,55.4,'Asia/Dubai'],AUH:['ABU DHABI','ZAYED INTL','AE',24.4,54.6,'Asia/Dubai'],DOH:['DOHA','HAMAD INTL','QA',25.3,51.6,'Asia/Qatar'],KWI:['KUWAIT','KUWAIT INTL','KW',29.2,48,'Asia/Kuwait'],BAH:['BAHRAIN','BAHRAIN INTL','BH',26.3,50.6,'Asia/Bahrain'],MCT:['MUSCAT','MUSCAT INTL','OM',23.6,58.3,'Asia/Muscat'],
+RUH:['RIYADH','KING KHALID INTL','SA',24.9,46.7,'Asia/Riyadh'],JED:['JEDDAH','KING ABDULAZIZ INTL','SA',21.7,39.2,'Asia/Riyadh'],DMM:['DAMMAM','KING FAHD INTL','SA',26.5,49.8,'Asia/Riyadh'],MED:['MADINAH','PRINCE MOHAMMAD BIN ABDULAZIZ','SA',24.6,39.7,'Asia/Riyadh'],AMM:['AMMAN','QUEEN ALIA INTL','JO',31.7,36,'Asia/Amman'],BGW:['BAGHDAD','BAGHDAD INTL','IQ',33.3,44.2,'Asia/Baghdad'],
+IST:['ISTANBUL','ISTANBUL AIRPORT','TR',41.3,28.7,'Europe/Istanbul'],LCA:['LARNACA','LARNACA INTL','CY',34.9,33.6,'Asia/Nicosia'],ATH:['ATHENS','ELEFTHERIOS VENIZELOS','GR',37.9,23.9,'Europe/Athens'],FCO:['ROME','FIUMICINO','IT',41.8,12.3,'Europe/Rome'],MXP:['MILAN','MALPENSA','IT',45.6,8.7,'Europe/Rome'],
+CDG:['PARIS','CHARLES DE GAULLE','FR',49,2.5,'Europe/Paris'],LHR:['LONDON','HEATHROW','GB',51.5,-.5,'Europe/London'],FRA:['FRANKFURT','FRANKFURT INTL','DE',50,8.6,'Europe/Berlin'],AMS:['AMSTERDAM','SCHIPHOL','NL',52.3,4.8,'Europe/Amsterdam'],MAD:['MADRID','ADOLFO SUAREZ BARAJAS','ES',40.5,-3.6,'Europe/Madrid'],BCN:['BARCELONA','EL PRAT','ES',41.3,2.1,'Europe/Madrid'],GVA:['GENEVA','GENEVA AIRPORT','CH',46.2,6.1,'Europe/Zurich'],BRU:['BRUSSELS','BRUSSELS AIRPORT','BE',50.9,4.5,'Europe/Brussels'],
+CMN:['CASABLANCA','MOHAMMED V','MA',33.4,-7.6,'Africa/Casablanca'],TUN:['TUNIS','CARTHAGE','TN',36.9,10.2,'Africa/Tunis'],ALG:['ALGIERS','HOUARI BOUMEDIENE','DZ',36.7,3.2,'Africa/Algiers'],ACC:['ACCRA','KOTOKA INTL','GH',5.6,-.2,'Africa/Accra'],LOS:['LAGOS','MURTALA MUHAMMED','NG',6.6,3.3,'Africa/Lagos'],ABJ:['ABIDJAN','FELIX HOUPHOUET BOIGNY','CI',5.3,-3.9,'Africa/Abidjan'],
+JFK:['NEW YORK','JOHN F KENNEDY','US',40.6,-73.8,'America/New_York'],YUL:['MONTREAL','TRUDEAU','CA',45.5,-73.7,'America/Toronto'],CCS:['CARACAS','SIMON BOLIVAR','VE',10.6,-67,'America/Caracas'],GRU:['SAO PAULO','GUARULHOS','BR',-23.4,-46.5,'America/Sao_Paulo'],
+DEL:['DELHI','INDIRA GANDHI INTL','IN',28.6,77.1,'Asia/Kolkata'],BKK:['BANGKOK','SUVARNABHUMI','TH',13.7,100.7,'Asia/Bangkok'],KUL:['KUALA LUMPUR','KUALA LUMPUR INTL','MY',2.7,101.7,'Asia/Kuala_Lumpur'],SIN:['SINGAPORE','CHANGI','SG',1.4,104,'Asia/Singapore'],SYD:['SYDNEY','KINGSFORD SMITH','AU',-33.9,151.2,'Australia/Sydney']};
+const CITY={LON:'LHR',PAR:'CDG',NYC:'JFK',ROM:'FCO',MIL:'MXP',YMQ:'YUL',SAO:'GRU'};
+const AL={ME:['MIDDLE EAST AIRLINES','076','BEY'],MS:['EGYPTAIR','077','CAI'],EK:['EMIRATES','176','DXB'],QR:['QATAR AIRWAYS','157','DOH'],SV:['SAUDIA','065','JED'],EY:['ETIHAD AIRWAYS','607','AUH'],TK:['TURKISH AIRLINES','235','IST'],RJ:['ROYAL JORDANIAN','512','AMM'],KU:['KUWAIT AIRWAYS','229','KWI'],GF:['GULF AIR','072','BAH'],WY:['OMAN AIR','910','MCT'],AF:['AIR FRANCE','057','CDG'],BA:['BRITISH AIRWAYS','125','LHR'],LH:['LUFTHANSA','220','FRA'],KL:['KLM','074','AMS'],AT:['ROYAL AIR MAROC','147','CMN']};
+const MUL={J:3.6,C:3,D:2.5,Y:1.8,B:1.45,M:1.2,H:1,Q:.88,K:.78,L:.68,V:.6},CLS=Object.keys(MUL),BIZ='JCD';
+const RATES={USD:1,EUR:.92,EGP:50,LBP:89500,SAR:3.75,AED:3.6725,KWD:.307,QAR:3.64,GBP:.79,JOD:.709};
+const SSRS={VGML:'VEGETARIAN MEAL',AVML:'ASIAN VEGETARIAN MEAL',MOML:'MUSLIM MEAL',KSML:'KOSHER MEAL',HNML:'HINDU MEAL',DBML:'DIABETIC MEAL',GFML:'GLUTEN FREE MEAL',LSML:'LOW SALT MEAL',CHML:'CHILD MEAL',BBML:'BABY MEAL',SFML:'SEAFOOD MEAL',FPML:'FRUIT PLATTER',WCHR:'WHEELCHAIR - RAMP',WCHS:'WHEELCHAIR - STEPS',WCHC:'WHEELCHAIR - CABIN SEAT',BLND:'BLIND PASSENGER',DEAF:'DEAF PASSENGER',UMNR:'UNACCOMPANIED MINOR',BSCT:'BASSINET',PETC:'PET IN CABIN',XBAG:'EXCESS BAGGAGE'};
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+/* screen text, English help, Arabic help */
+const ERR={
+FORMAT:['CHECK FORMAT','The entry is not written correctly. Compare it with the example in the lesson, or type HE and the first letters, such as HE AN.','الأمر غير مكتوب بشكل صحيح. قارنه بالمثال في الدرس، أو اكتب HE مع أول حروف الأمر، مثل HE AN.'],
+UNKNOWN:['INVALID ENTRY','I don’t recognise this entry. Open the Commands tab to see everything you can practise.','لم أتعرف على هذا الأمر. افتح تبويب الأوامر لترى كل ما يمكنك التدرب عليه.'],
+NOTSIM:['NOT AVAILABLE IN THIS SIMULATOR','This is a real Amadeus entry, but this simulator doesn’t cover it. See your Amadeus Quick Reference for how to use it.','هذا أمر حقيقي في أماديوس، لكن المحاكي لا يغطيه. راجع صفحة مرجع أماديوس السريع لمعرفة استخدامه.'],
+SIGNIN:['PLEASE SIGN IN','You are signed out. Sign in with JI1234AK/SU.','أنت خارج النظام. سجّل الدخول بالأمر JI1234AK/SU.'],
+SIGNED:['ALREADY SIGNED IN','You are already signed in. Sign out first with JO if you want to practise signing in.','أنت مسجّل الدخول بالفعل. اخرج أولًا بالأمر JO إذا أردت التدرب على الدخول.'],
+DATE:['INVALID DATE','Write the date as two digits and three letters, such as 05JAN, and within the next 11 months.','اكتب التاريخ برقمين وثلاثة حروف، مثل 05JAN، وفي حدود 11 شهرًا من اليوم.'],
+CITY:['CITY/AIRPORT NOT IN TRAINING DATA','Only about 45 airports are loaded here. Try BEY, CAI, DXB, DOH, IST, CDG, LHR or JED.','المحاكي فيه نحو 45 مطارًا فقط. جرّب BEY أو CAI أو DXB أو DOH أو IST أو CDG أو LHR أو JED.'],
+AIRLINE:['AIRLINE NOT IN TRAINING DATA','Try ME, MS, EK, QR, SV, TK, RJ, AF, BA or LH.','جرّب ME أو MS أو EK أو QR أو SV أو TK أو RJ أو AF أو BA أو LH.'],
+NOFLT:['NO FLIGHTS FOUND','No practice flight matches. Try another date or remove the airline.','لا توجد رحلة تدريبية مطابقة. جرّب تاريخًا آخر أو احذف شركة الطيران.'],
+NOAV:['NEED AVAILABILITY DISPLAY','Show flights first with AN, such as AN10JANBEYCAI. Then you can sell from a line or change the display.','اعرض الرحلات أولًا بالأمر AN، مثل AN10JANBEYCAI. بعدها يمكنك البيع من سطر أو تغيير العرض.'],
+LINE:['INVALID LINE NUMBER','That line number isn’t on the screen. Look at the numbers at the start of each line.','رقم السطر غير موجود على الشاشة. انظر إلى الأرقام في بداية كل سطر.'],
+CLASS:['INVALID CLASS','Use a class letter shown next to the flight, such as Y, M or K. For a connection, give one letter for all flights or one for each.','استخدم حرف درجة ظاهرًا بجانب الرحلة مثل Y أو M أو K. في رحلات الربط اكتب حرفًا واحدًا لكل الرحلات أو حرفًا لكل رحلة.'],
+NOSEAT:['NOT ENOUGH SEATS IN CLASS','The number after the class letter shows the seats left. Pick a class with enough seats, or add /PE to join the waitlist.','الرقم بجانب حرف الدرجة هو عدد المقاعد المتاحة. اختر درجة فيها مقاعد كافية، أو أضف /PE لقائمة الانتظار.'],
+FLTNO:['FLIGHT NOT OPERATING','That flight number doesn’t exist in the training data. Take the airline, number and route from an AN display.','رقم الرحلة غير موجود في بيانات التدريب. خذ الشركة والرقم وخط السير من شاشة AN.'],
+NOPNR:['NO PNR ON SCREEN','There is no booking open. Build one, or open a saved one with RT and its record locator.','لا يوجد حجز مفتوح. أنشئ حجزًا، أو افتح حجزًا محفوظًا بالأمر RT مع رقم الحجز.'],
+NOITIN:['NEED ITINERARY','The booking has no flights. Search with AN and sell with SS first.','الحجز بدون رحلات. ابحث بالأمر AN ثم بِع بالأمر SS أولًا.'],
+NAME:['INVALID NAME FORMAT','Write NM1, family name, slash, first name, space, title: NM1KHOURY/SAMI MR.','اكتب NM1 ثم اسم العائلة ثم شرطة مائلة ثم الاسم الأول ثم مسافة ثم اللقب: NM1KHOURY/SAMI MR.'],
+AGE:['CHECK DATE OF BIRTH','A child (CHD) is 2 to 11 years old. An infant (INF) is under 2.','الطفل CHD عمره من سنتين إلى 11 سنة، والرضيع INF أقل من سنتين.'],
+NEEDNAME:['NEED NAME','Add the passenger first, such as NM1KHOURY/SAMI MR.','أضف اسم المسافر أولًا، مثل NM1KHOURY/SAMI MR.'],
+NAMES:['NUMBER OF NAMES NOT EQUAL TO RESERVATIONS','The number of passengers must match the seats you sold. Infants don’t count, because they sit on an adult’s lap.','يجب أن يساوي عدد المسافرين عدد المقاعد المباعة. الرضيع لا يُحسب لأنه يجلس مع البالغ.'],
+NEEDAP:['NEED CONTACT','Add a contact: APM- with a mobile number, or just AP for the office contact.','أضف وسيلة اتصال: APM- مع رقم الجوال، أو AP فقط لرقم المكتب.'],
+NEEDTK:['NEED TICKETING ARRANGEMENT','Add TKTL, TKOK or a time limit such as TKXL22FEB/1500.','أضف TKTL أو TKOK أو مهلة مثل TKXL22FEB/1500.'],
+NEEDRF:['NEED RECEIVED FROM','Say who asked for the change before saving: RFP, or RF and a name.','حدد من طلب التعديل قبل الحفظ: RFP، أو RF مع الاسم.'],
+CONT:['WARNING: CHECK SEGMENT CONTINUITY','One flight doesn’t start where the previous one ended. Add SI ARNK if the passenger travels that part another way, or repeat ER to save anyway.','إحدى الرحلات لا تبدأ من حيث انتهت السابقة. أضف SI ARNK إذا كان المسافر سيقطع هذا الجزء بوسيلة أخرى، أو كرر ER للحفظ كما هو.'],
+FINISH:['FINISH OR IGNORE','You have unsaved changes. Save with RFP then ER, or drop them with IG.','لديك تغييرات غير محفوظة. احفظها بالأمر RFP ثم ER، أو تجاهلها بالأمر IG.'],
+NOTFOUND:['NO MATCH FOR RECORD LOCATOR','No saved practice booking matches. Type RT/ and the first letters of the family name to search.','لا يوجد حجز تدريبي مطابق. اكتب RT/ مع أول حروف اسم العائلة للبحث.'],
+ELEM:['INVALID ELEMENT NUMBER','Use the number shown at the start of the line in the PNR. Type RT to see it again.','استخدم الرقم الظاهر في بداية السطر داخل الحجز. اكتب RT لعرضه مرة أخرى.'],
+PAXREF:['INVALID PASSENGER NUMBER','Use the passenger’s number from the PNR, such as /P1.','استخدم رقم المسافر من الحجز، مثل /P1.'],
+SEGREF:['INVALID SEGMENT NUMBER','Use the flight’s line number from the PNR, such as /S2.','استخدم رقم سطر الرحلة من الحجز، مثل /S2.'],
+SSR:['INVALID SERVICE CODE','Try VGML, MOML, DBML, CHML, WCHR or DOCS.','جرّب VGML أو MOML أو DBML أو CHML أو WCHR أو DOCS.'],
+DOCS:['CHECK DOCS FORMAT','The order is: type, issuing country, number, nationality, birth date, gender, expiry, family name, first name. Countries use 3 letters.','الترتيب: النوع، بلد الإصدار، الرقم، الجنسية، تاريخ الميلاد، الجنس، تاريخ الانتهاء، العائلة، الاسم. الدول بثلاثة حروف.'],
+SEAT:['SEAT NOT AVAILABLE','That seat is taken or doesn’t exist. Open the map with SM and the flight’s line number, then pick a seat marked with a dot.','المقعد محجوز أو غير موجود. افتح الخريطة بالأمر SM مع رقم سطر الرحلة، ثم اختر مقعدًا عليه نقطة.'],
+TKTD:['TICKET EXISTS - ITINERARY ALREADY TICKETED','This passenger already has an open ticket. Use FXX for information only, or FXF and FXQ to reissue.','لدى هذا المسافر تذكرة مفتوحة. استخدم FXX للمعلومات فقط، أو FXF ثم FXQ لإعادة الإصدار.'],
+NOTST:['NO TST RECORD EXISTS','There is no stored fare. Price the booking with FXP first.','لا يوجد سعر محفوظ. سعّر الحجز بالأمر FXP أولًا.'],
+NOFP:['NEED FORM OF PAYMENT','Add how the customer pays, such as FPCASH.','أضف طريقة الدفع، مثل FPCASH.'],
+NOFM:['NEED COMMISSION','Add the commission, such as FM0.','أضف العمولة، مثل FM0.'],
+ENDFIRST:['END TRANSACTION BEFORE TICKETING','Save the booking first: RFP then ER.','احفظ الحجز أولًا: RFP ثم ER.'],
+WL:['SEGMENT NOT CONFIRMED','A waitlisted flight (HL) can’t be ticketed. Sell a confirmed seat (HK).','لا يمكن إصدار تذكرة لرحلة على قائمة الانتظار HL. بِع مقعدًا مؤكدًا HK.'],
+NOTHING:['NOTHING TO ISSUE','Every stored fare is already ticketed, or your selection doesn’t match a TST. Check with TQT.','كل الأسعار المحفوظة صدرت تذاكرها، أو أن اختيارك لا يطابق أي TST. تأكد بالأمر TQT.'],
+NOTKT:['TICKET NUMBER NOT FOUND','Copy the number from the FA line of the booking or from TJQ.','انسخ الرقم من سطر FA في الحجز أو من تقرير TJQ.'],
+VOIDDAY:['UNABLE TO VOID - NOT ISSUED TODAY','A void works only on the day of issue. After that, do a refund with TRF.','الإلغاء VOID ممكن في يوم الإصدار فقط. بعد ذلك استخدم الاسترداد TRF.'],
+STATUS:['COUPON STATUS NOT VALID FOR THIS ACTION','The ticket must be open (O). Check it with TWD: V is void, R is refunded, E is exchanged.','يجب أن تكون التذكرة مفتوحة O. تأكد بالأمر TWD: الحرف V ملغاة، وR مستردة، وE مستبدلة.'],
+NOTRF:['NO REFUND RECORD DISPLAYED','Open the refund first: TRF, ticket number, /ATC.','افتح سجل الاسترداد أولًا: TRF ثم رقم التذكرة ثم /ATC.'],
+NOFARES:['NEED FARE DISPLAY','Show the fares first with FQD, such as FQDBEYCAI/AME.','اعرض الأسعار أولًا بالأمر FQD، مثل FQDBEYCAI/AME.'],
+NOOPT:['NEED PRICING OPTIONS DISPLAY','Show options first with FXD or FXA, then choose a number.','اعرض الخيارات أولًا بالأمر FXD أو FXA، ثم اختر رقمًا.'],
+NOORIG:['NO ORIGINAL TICKET TO EXCHANGE','A reissue needs an open ticket in this booking.','إعادة الإصدار تحتاج إلى تذكرة مفتوحة في هذا الحجز.'],
+SAME:['ITINERARY MATCHES TICKET - NO CHANGE','Change the flight first: cancel the old one with XE, then sell the new one.','غيّر الرحلة أولًا: ألغِ القديمة بالأمر XE ثم بِع الجديدة.'],
+FPO:['NEED OLD AND NEW FORM OF PAYMENT','A reissue needs FPO/CASH+/CASH, or FPO/CASH when there is nothing extra to pay.','إعادة الإصدار تحتاج إلى FPO/CASH+/CASH، أو FPO/CASH إذا لم يكن هناك فرق للدفع.'],
+DUPFP:['FORM OF PAYMENT ALREADY EXISTS','Delete the old FP line first with XE and its number.','احذف سطر FP القديم أولًا بالأمر XE مع رقمه.'],
+NOTSM:['NO TSM RECORD EXISTS','There is no fee stored. It is created by FXQ for a change penalty or FXG for a paid service.','لا توجد رسوم محفوظة. تُنشأ بالأمر FXQ لغرامة التغيير أو FXG لخدمة مدفوعة.'],
+TSMFP:['NEED FORM OF PAYMENT FOR EMD','Add the payment for the fee: TMI/FP-CASH.','أضف طريقة دفع الرسوم: TMI/FP-CASH.'],
+NOXBAG:['NO CHARGEABLE SERVICE FOUND','Add the bag first: SR XBAG-TTL23KG1PC/S2/P1.','أضف الحقيبة أولًا: SR XBAG-TTL23KG1PC/S2/P1.'],
+SPLIT:['UNABLE TO SPLIT','Open a saved booking with at least 2 passengers and leave at least one behind.','افتح حجزًا محفوظًا فيه مسافران على الأقل، واترك مسافرًا واحدًا على الأقل.'],
+NEEDEF:['FILE THE NEW PNR FIRST','You are in a split. Enter RFP then EF to file the new booking.','أنت في عملية فصل. أدخل RFP ثم EF لحفظ الحجز الجديد.'],
+NOSPLIT:['NO SPLIT IN PROGRESS','EF is used after SP. For a normal save, use ER or ET.','الأمر EF يُستخدم بعد SP. للحفظ العادي استخدم ER أو ET.'],
+QEMPTY:['QUEUE EMPTY','There are no bookings in this queue. Put one there with QE/8 while it is open.','لا توجد حجوزات في هذه القائمة. ضع حجزًا فيها بالأمر QE/8 وهو مفتوح.'],
+NOQ:['NOT IN QUEUE MODE','Start the queue first, such as QS8.','ابدأ العمل على القائمة أولًا، مثل QS8.'],
+REVAL:['UNABLE TO REVALIDATE','Revalidation needs the same route and the same class on the new flight.','إعادة التفعيل تحتاج إلى نفس خط السير ونفس الدرجة في الرحلة الجديدة.'],
+CUR:['CURRENCY NOT IN TRAINING DATA','Try USD, EUR, EGP, LBP, SAR, AED, KWD, QAR, GBP or JOD.','جرّب USD أو EUR أو EGP أو LBP أو SAR أو AED أو KWD أو QAR أو GBP أو JOD.']
+};
+
+const REAL_ONLY=/^(TGAD|DM|GG|EG|TMC|IU|TTK|TTU|TTO|FO|RO|TTR|RLN|LP|RTM|FFA|RR[AN]|FXI|JMB|JJ|TTPIB|NG|NT|RPP?|ES|AM|AB|FH|FS|MS|DB|DN|DC|AD|SO|VFFD|RX|TRDC?R)/;
+
+const pad=(s,n)=>String(s).padEnd(n),lp=(s,n,c=' ')=>String(s).padStart(n,c),m2=n=>n.toFixed(2);
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,0x5bd1e995);return (h^h>>>15)>>>0};
+const bad=k=>{throw{k}};
+const toDn=(y,m,d)=>Math.round(Date.UTC(y,m,d)/864e5);
+const today=()=>{const d=new Date();return toDn(d.getFullYear(),d.getMonth(),d.getDate())};
+const dmy=n=>{const d=new Date(n*864e5);return[d.getUTCDate(),d.getUTCMonth(),d.getUTCFullYear()]};
+const f5=n=>{const[d,m]=dmy(n);return lp(d,2,'0')+MON[m]},f7=n=>f5(n)+String(dmy(n)[2]).slice(2);
+const dow=n=>(n+3)%7+1,hm=t=>lp(Math.floor(t/60),2,'0')+lp(t%60,2,'0');
+function pd(s){const m=/^(\d{1,2})([A-Z]{3})$/.exec(s),i=m?MON.indexOf(m[2]):-1;if(i<0)bad('DATE');const t=today(),y=dmy(t)[2];let n=toDn(y,i,+m[1]);if(n<t)n=toDn(y+1,i,+m[1]);const[d,mm]=dmy(n);if(d!==+m[1]||mm!==i||n-t>340)bad('DATE');return n}
+function pdob(s){const m=/^(\d{2})([A-Z]{3})(\d{2})$/.exec(s),i=m?MON.indexOf(m[2]):-1;if(i<0)bad('FORMAT');let n=toDn(2000+ +m[3],i,+m[1]);if(dmy(n)[0]!==+m[1])bad('FORMAT');return n}
+const birth=s=>{let n=pdob(s);if(n>today()){const[d,m,y]=dmy(n);n=toDn(y-100,m,d)}return n};
+const city=c=>{c=CITY[c]||c;if(!AP[c])bad('CITY');return c},airline=c=>{if(!AL[c])bad('AIRLINE');return c};
+const offC={};
+function off(a,dn){const tz=AP[a][5],k=tz+dn;if(offC[k]!==undefined)return offC[k];const d=new Date(dn*864e5+432e5),p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).forEach(x=>p[x.type]=+x.value);return offC[k]=Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-d)/6e4)}
+function km(a,b){const r=Math.PI/180,[, , ,x1,y1]=AP[a],[, , ,x2,y2]=AP[b],h=Math.sin((x2-x1)*r/2)**2+Math.cos(x1*r)*Math.cos(x2*r)*Math.sin((y2-y1)*r/2)**2;return Math.round(12742*Math.asin(Math.sqrt(h)))}
+
+/* ---------- flights (invented, but always the same for the same day) ---------- */
+function direct(cx,o,d,dn){
+  const hub=AL[cx][2];if(o===d||(o!==hub&&d!==hub))return[];
+  const other=o===hub?d:o,h=hash(cx+other),n=1+h%3,out=[];
+  for(let i=0;i<n;i++){
+    const no=200+h%600+i*2+(o===hub?0:1),dep=Math.round(((o===hub?380:560)+h%180+i*300)/5)*5%1440,dur=Math.round((35+km(o,d)/13)/5)*5;
+    const abs=dn*1440+dep-off(o,dn);let a=abs+dur;a+=off(d,Math.floor(a/1440));
+    out.push({cx,no,o,d,dn,dep,dur,abs,end:abs+dur,adn:Math.floor(a/1440),arr:(a%1440+1440)%1440,eq:km(o,d)>5000?'77W':h%2?'320':'321'});
+  }
+  return out;
+}
+function seats(f,c){const h=hash(f.cx+f.no+f.dn+c)%16;return 'YBMH'.includes(c)?Math.max(5,Math.min(9,h)):Math.min(9,h)}
+function search(o,d,dn,al){
+  const cxs=al?[al]:Object.keys(AL),res=[];
+  cxs.forEach(c=>direct(c,o,d,dn).forEach(f=>res.push([f])));
+  res.sort((a,b)=>a[0].abs-b[0].abs);
+  const con=[],base=km(o,d);
+  cxs.forEach(c=>{const h=AL[c][2];if(h===o||h===d||km(o,h)+km(h,d)>base*1.8+900)return;
+    direct(c,o,h,dn).forEach(f=>{const nx=[0,1].flatMap(x=>direct(c,h,d,f.adn+x)).find(g=>g.abs>=f.end+60&&g.abs<=f.end+600);if(nx)con.push([f,nx])})});
+  con.sort((a,b)=>(a[1].end-a[0].abs)-(b[1].end-b[0].abs));
+  return res.concat(con).slice(0,24);
+}
+const best=(f,n,biz)=>CLS.filter(c=>BIZ.includes(c)===!!biz&&seats(f,c)>=n).sort((a,b)=>MUL[a]-MUL[b])[0];
+
+/* ---------- pricing ---------- */
+const PTY={ADT:['ADT',1],CHD:['CH ',.75],INF:['INF',.1]};
+const RULE=c=>'YJC'.includes(c)?{ch:0,rf:0}:'BD'.includes(c)?{ch:25,rf:50}:'MH'.includes(c)?{ch:40,rf:75}:'QK'.includes(c)?{ch:80,rf:120}:{ch:120,rf:null};
+const legFare=(s,c)=>Math.round((45+km(s.o,s.d)*.085)*MUL[c]);
+function quote(segs,type){
+  const s=segs.filter(x=>!x.arnk);if(!s.length)bad('NOITIN');
+  const f=Math.max(1,Math.round(s.reduce((a,x)=>a+legFare(x,x.cls),0)*PTY[type][1])),tx=[];
+  if(type!=='INF'){tx.push(['YQ',s.length*30]);const c={};s.forEach(x=>{const k=AP[x.o][2];c[k]=(c[k]||0)+(type==='CHD'?18:24)});Object.entries(c).forEach(e=>tx.push(e));tx.push(['XT',s.length*6.5])}
+  return{type,fare:f,tax:tx,total:f+tx.reduce((a,t)=>a+t[1],0),fb:s.map(x=>x.cls+(BIZ.includes(x.cls)?'BIZ':'ECO')+AP[x.o][2]+(type==='CHD'?'/CH25':type==='INF'?'/IN90':'')),cls:s.map(x=>x.cls)};
+}
+const penalty=(cls,k)=>{const v=cls.map(c=>RULE(c)[k]);return v.includes(null)?null:Math.max(...v)};
+
+/* ---------- state ---------- */
+const blank=()=>({names:[],segs:[],ap:[],tk:null,ssr:[],os:[],rm:[],st:[],fa:[],emd:[],tst:[],tsm:[],fp:null,fpo:null,fm:null,ft:null,fe:null,fv:null,loc:null,rf:null,hist:[],sp:[],sid:1});
+const fresh=()=>({on:true,sign:'AK',p:blank(),dirty:false,db:{},tk:{},emds:{},sales:[],seq:9156,tn:2400000100,en:8200000100,q:{8:[]},qm:null,av:null,fq:null,fx:null,rf:null,list:null,par:null,warn:false});
+let S=fresh();
+const cl=o=>JSON.parse(JSON.stringify(o)),has=p=>p.names.length||p.segs.length||p.ap.length||p.tk||p.loc;
+const real=p=>p.segs.filter(s=>!s.arnk);
+const mod=()=>{S.dirty=true;S.warn=false};
+const pnr=()=>{if(!has(S.p))bad('NOPNR');return S.p};
+const tnum=t=>t.pre+'-'+t.no;
+const live=(p,i,inf)=>{const a=p.fa.filter(f=>f.i===i&&!!f.inf===!!inf).map(f=>S.tk[f.no]).filter(t=>t&&t.cp.some(c=>c.st==='O'));return a[a.length-1]};
+function dropTst(p){const n=p.tst.length;p.tst=[];p.tsm=p.tsm.filter(t=>t.kind!=='PENF');return n}
+const addSeg=(p,f,cls,n,st)=>p.segs.push({...f,cls,n,st,id:p.sid++});
+const sortSegs=p=>p.segs.sort((a,b)=>a.abs-b.abs);
+
+/* ---------- display ---------- */
+const segTx=s=>s.arnk?'ARNK':`${s.cx}${lp(s.no,4)} ${s.cls} ${f5(s.dn)} ${dow(s.dn)} ${s.o}${s.d} ${s.st}${s.n}  ${hm(s.dep)} ${hm(s.arr)}${s.adn>s.dn?'+'+(s.adn-s.dn):'  '}  *1A/E*`;
+const nameTx=n=>`${n.last}/${n.first}${n.title?' '+n.title:''}${n.dob&&n.type==='CHD'?`(CHD/${n.dob})`:''}${n.inf?`(INF${n.inf.last!==n.last?n.inf.last:''}/${n.inf.first}/${n.inf.dob})`:''}`;
+function elems(p=S.p){
+  const e=[];p.names.forEach((n,i)=>e.push({t:'nm',i,x:nameTx(n)}));p.segs.forEach((s,i)=>e.push({t:'sg',i,x:segTx(s)}));
+  const sl=id=>e.findIndex(x=>x.t==='sg'&&p.segs[x.i].id===id)+1;
+  p.ap.forEach((a,i)=>e.push({t:'ap',i,x:a}));if(p.tk)e.push({t:'tk',x:p.tk});
+  p.ssr.forEach((r,i)=>e.push({t:'ssr',i,x:`*SSR ${r.x}${r.s?'/S'+sl(r.s):''}${r.p?'/P'+r.p:''}`}));
+  p.st.forEach((r,i)=>e.push({t:'st',i,x:`/SSR RQST HK1/${r.seat}/S${sl(r.s)}/P${r.p}`}));
+  p.os.forEach((r,i)=>e.push({t:'os',i,x:r}));p.rm.forEach((r,i)=>e.push({t:'rm',i,x:r}));
+  p.fa.forEach((a,i)=>{const t=S.tk[a.no],c=t.cp[0].st;e.push({t:'fa',i,x:`FA ${a.inf?'INF':'PAX'} ${tnum(t)}/ET${t.cx}/USD${m2(t.total)}/${f7(t.day)}/P${a.i+1}${c==='O'?'':' *'+({V:'VOID',R:'REFUNDED',E:'EXCHANGED'}[c]||c)+'*'}`})});
+  p.emd.forEach((m,i)=>e.push({t:'emd',i,x:`FA PAX ${m.pre}-${m.no}/DT${m.cx}/USD${m2(m.amt)}/${f7(m.day)}/P${m.p}  EMD ${m.kind}`}));
+  if(p.fe)e.push({t:'fe',x:'FE '+p.fe});if(p.fm!==null)e.push({t:'fm',x:'FM *M*'+p.fm});if(p.fp)e.push({t:'fp',x:'FP '+p.fp});if(p.fpo)e.push({t:'fpo',x:'FP O/'+p.fpo});if(p.ft)e.push({t:'ft',x:'FT '+p.ft});if(p.fv)e.push({t:'fv',x:'FV '+p.fv});
+  return e;
+}
+function show(only){
+  const p=S.p;if(!has(p))bad('NOPNR');const L=[];
+  if(p.loc)L.push((p.tst.length?'--- TST RLR ---':'--- RLR ---'),`RP/${OFFICE}/${OFFICE}            ${S.sign}/SU  ${f7(today())}   ${p.loc}`);else L.push(`RP/${OFFICE}/`);
+  elems(p).forEach((e,i)=>{if(!only||only===e.t)L.push(lp(i+1,3)+(e.t==='nm'?'.':' ')+' '+e.x)});
+  p.sp.forEach(x=>L.push('  * SP '+x));
+  return L.join('\n');
+}
+const el=(n,t)=>{const e=elems()[n-1];if(!e||(t&&e.t!==t))bad(t==='sg'?'SEGREF':'ELEM');return e};
+const segAt=n=>{const s=S.p.segs[el(n,'sg').i];if(s.arnk)bad('SEGREF');return s};
+const paxAt=n=>{if(!S.p.names[n-1])bad('PAXREF');return n-1};
+const range=s=>s.split(',').flatMap(x=>{const[a,b]=x.split('-').map(Number);if(!a||(b!==undefined&&b<a))bad('FORMAT');return b?Array.from({length:b-a+1},(_,i)=>a+i):[a]});
+
+function avShow(){
+  const v=S.av,L=[];v.map={};
+  const block=(q,base)=>{L.push(`** AMADEUS TRAINING - ${v.kind} ** ${q.d} ${AP[q.d][0]}.${AP[q.d][2]}   ${f5(q.dn)} ${dow(q.dn)}`);
+    const size=v.b?4:6,pg=q.res.slice(q.pg*size,q.pg*size+size);
+    pg.forEach((opt,i)=>{const n=base+q.pg*size+i;v.map[n]=opt;opt.forEach((f,j)=>{
+      const c=v.kind==='SN'?'':CLS.filter(c=>!v.cls||v.cls===c).map(c=>c+seats(f,c)).join(' ');
+      L.push(`${j?'   ':lp(n,2)+' '} ${f.cx}${lp(f.no,4)}  ${pad(c,v.kind==='SN'?0:33)} ${f.o}${f.d} ${hm(f.dep)} ${hm(f.arr)}${f.adn>q.dn?'+'+(f.adn-q.dn):'  '} E${j||opt.length>1?'1':'0'}/${f.eq} ${Math.floor(f.dur/60)}:${lp(f.dur%60,2,'0')}`)})});
+    if(q.res.length>(q.pg+1)*size)L.push('    MORE FLIGHTS - ENTER MD')};
+  block(v.a,1);if(v.b)block(v.b,11);return L.join('\n');
+}
+function avail(kind,o,d,dn,al,cls,ret){
+  o=city(o);d=city(d);if(o===d)bad('FORMAT');if(al)airline(al);if(cls&&!MUL[cls])bad('CLASS');
+  const mk=(o,d,dn)=>{const res=search(o,d,dn,al);if(!res.length)bad('NOFLT');return{o,d,dn,pg:0,res}};
+  S.av={kind,al,cls,a:mk(o,d,dn),b:ret?mk(d,o,ret):null,map:{}};return avShow();
+}
+function sell(n,cls,opt,wl){
+  if(cls.length!==1&&cls.length!==opt.length)bad('CLASS');
+  const r=opt.map((f,i)=>{const c=cls[i]||cls[0];if(!MUL[c])bad('CLASS');const ok=seats(f,c)>=n;if(!ok&&!wl)bad('NOSEAT');return[f,c,wl?'HL':'HK']});
+  if(n<1)bad('FORMAT');r.forEach(([f,c,st])=>addSeg(S.p,f,c,n,st));
+}
+function soldOut(){dropTst(S.p);sortSegs(S.p);mod();return show()}
+
+function tstTx(t,i){
+  const p=S.p;return[`TST${lp(i+1,5,'0')}   ${OFFICE} ${S.sign}/${f5(today())}   ${t.ex?'R (REISSUE)':'I (AUTOMATED)'}${t.done?'   *TICKETED*':''}`,
+  ...t.pax.map(x=>`   ${x+1}.${t.type==='INF'?p.names[x].inf.last+'/'+p.names[x].inf.first+' (INF)':p.names[x].last+'/'+p.names[x].first}`),
+  ...real(p).filter(s=>t.sid.includes(s.id)).map((s,j)=>` ${j+1}  ${s.o} ${s.cx} ${lp(s.no,4)} ${s.cls} ${f5(s.dn)} ${hm(s.dep)}  OK ${pad(t.fb[j]||'',12)} ${BIZ.includes(s.cls)?'2PC':'1PC'}`),
+  `FARE  ${t.ex?'R':'F'} USD ${lp(m2(t.fare),9)}`,...t.tax.map(x=>`TX    X USD ${lp(m2(x[1]),9)} ${x[0]}`),
+  ...(t.ex?[`NEW TICKET VALUE   USD ${lp(m2(t.value),9)}`,`OLD TICKET ${t.ex}`,`ADDITIONAL COLLECTION USD ${lp(m2(t.total),9)}`]:[`TOTAL   USD ${lp(m2(t.total),9)}`])].join('\n');
+}
+function priceTable(rows,note){
+  const L=['   PASSENGER         PTC  NP  FARE USD   TAX/FEE    PER PSGR'];let tot=0,n=0;
+  rows.forEach((r,i)=>{L.push(`${lp(i+1,2)} ${pad(r.name,17)} ${r.q.type==='CHD'?'CH ':r.q.type}${lp(r.n,4)} ${lp(m2(r.q.fare),9)} ${lp(m2(r.q.total-r.q.fare),9)} ${lp(m2(r.q.total),11)}`);tot+=r.n*r.q.total;n+=r.n});
+  L.push(`                   TOTALS ${lp(n,3)}                     ${lp(m2(tot),11)}`,...[].concat(note||[]));return L.join('\n');
+}
+function groups(p,only){
+  const g={};p.names.forEach((n,i)=>{if(only&&!only.includes(i))return;(g[n.type]=g[n.type]||[]).push(i);if(n.inf)(g.INF=g.INF||[]).push(i)});return Object.entries(g);
+}
+function price(raw,store){
+  const p=pnr();if(!real(p).length)bad('NOITIN');
+  let only,segs=real(p),note=[];
+  raw.split('/').filter(Boolean).forEach(o=>{let m;
+    if(m=/^P([\d,-]+)$/.exec(o))only=range(m[1]).map(paxAt);
+    else if(m=/^S([\d,-]+)$/.exec(o)){const r=range(m[1]);segs=r.map(segAt)}
+    else if(m=/^R,(.+)$/.exec(o)){m[1].split(',').forEach(x=>{const v=/^VC-([A-Z0-9]{2})$/.exec(x);if(v){airline(v[1]);p.fv=v[1]}else if(/^(UP|U.*)$/.test(x))note.push('NO PRIVATE FARE IN TRAINING DATA - PUBLIC FARE USED');else bad('NOTSIM')})}
+    else bad('NOTSIM')});
+  if(!p.names.length){if(store)bad('NEEDNAME');return priceTable([{name:'1 ADULT',q:quote(segs,'ADT'),n:1}],note)}
+  const gs=groups(p,only),sid=segs.map(s=>s.id);
+  if(store){gs.forEach(([t,a])=>a.forEach(i=>{if(live(p,i,t==='INF'))bad('TKTD')}));
+    gs.forEach(([t,a])=>{p.tst=p.tst.filter(x=>!(x.type===t&&x.pax.some(i=>a.includes(i))&&x.sid.some(i=>sid.includes(i))));const q=quote(segs,t);p.tst.push({...q,pax:a,sid})});
+    p.fv=p.fv||segs[0].cx;mod();note.push(`TST CREATED - ${gs.length} FARE RECORD${gs.length>1?'S':''}`)}
+  else note.push('INFORMATION ONLY - NO TST CREATED');
+  const c=segs.map(s=>s.cls),a=penalty(c,'ch'),b=penalty(c,'rf');note.push(`CHANGE FEE USD ${a===null?'N/A':a}   ${b===null?'NON-REFUNDABLE (TAXES ONLY)':'REFUND FEE USD '+b}`);
+  return priceTable(gs.map(([t,a])=>({name:a.length>1?a.map(i=>i+1).join(','):`.${a[0]+1} ${p.names[a[0]].last.slice(0,11)}`,q:quote(segs,t),n:a.length})),note);
+}
+function low(p){const n=p.names.length||1;return real(p).map(s=>{const b=best(s,n,BIZ.includes(s.cls));return b&&MUL[b]<MUL[s.cls]?b:s.cls})}
+function rebook(cs){real(S.p).forEach((s,i)=>s.cls=cs[i]);dropTst(S.p);mod()}
+
+function issue(p,t){
+  const nums=[];t.pax.forEach(i=>{const n=p.names[i],inf=t.type==='INF',who=inf?n.inf:n,cx=p.fv||real(p)[0].cx,no=String(S.tn++);
+    const ss=real(p).filter(s=>t.sid.includes(s.id)),old=t.ex?live(p,i,inf):null;if(old)old.cp.forEach(c=>{if(c.st==='O')c.st='E'});
+    S.tk[no]={no,pre:AL[cx][1],cx,loc:p.loc,name:`${who.last}/${who.first}${who.title?' '+who.title:''}`,type:t.type,fare:t.ex?t.nfare:t.fare,tax:t.ex?t.ntax:t.tax,total:t.ex?t.value:t.total,paid:t.total,fb:t.fb,cls:t.cls,fp:p.fpo?'O/'+p.fpo:p.fp,day:today(),seq:++S.seq,old:old?tnum(old):null,cp:ss.map(s=>({cx:s.cx,no:s.no,cls:s.cls,dn:s.dn,dep:s.dep,o:s.o,d:s.d,st:'O'}))};
+    p.fa.push({no,i,inf});S.sales.push({seq:S.seq,no,pre:AL[cx][1],cx,kind:'TKTT',amt:t.total,name:S.tk[no].name,day:today(),loc:p.loc});nums.push(tnum(S.tk[no]))});
+  t.done=true;return nums;
+}
+function issueEmd(p){
+  const r=p.tsm.filter(t=>!t.done);if(!r.length)bad('NOTSM');if(r.some(t=>!t.fp))bad('TSMFP');
+  return r.map(t=>{const cx=p.fv||real(p)[0]&&real(p)[0].cx||'ME',no=String(S.en++),e={no,pre:AL[cx][1],cx,amt:t.amt,kind:t.kind,p:t.p,day:today()};t.done=true;p.emd.push(e);S.emds[no]=e;S.sales.push({seq:++S.seq,no,pre:e.pre,cx,kind:'EMDA',amt:t.amt,name:p.names[t.p-1].last,day:today(),loc:p.loc});return`${e.pre}-${no}`});
+}
+const save=()=>{S.p.rf=null;S.db[S.p.loc]=cl(S.p);S.dirty=false;S.warn=false};
+function findT(pre,no){const t=S.tk[no];if(!t||(pre&&t.pre!==pre))bad('NOTKT');return t}
+function syncDb(loc){if(S.p.loc===loc&&!S.dirty)S.db[loc]=cl(S.p)}
+function voidT(t){if(t.cp.some(c=>c.st!=='O'))bad('STATUS');if(t.day!==today())bad('VOIDDAY');t.cp.forEach(c=>c.st='V');const s=S.sales.find(x=>x.no===t.no&&x.kind==='TKTT');s.kind='CANX';
+  if(t.old){const o=S.tk[t.old.split('-')[1]];o&&o.cp.forEach(c=>{if(c.st==='E')c.st='O'})}
+  [S.p,S.db[t.loc]].forEach(p=>{if(p&&p.loc===t.loc)p.tst.forEach(x=>{const f=p.fa.find(a=>a.no===t.no);if(f&&x.pax.includes(f.i)&&(x.type==='INF')===!!f.inf)x.done=false})});
+  return`OK - DOCUMENT ${tnum(t)} VOIDED\nSALES REPORT SEQ ${lp(s.seq,6,'0')} NOW SHOWS CANX`}
+function refTx(){const r=S.rf,t=S.tk[r.no],tx=r.tax.reduce((a,x)=>a+x[1],0),tot=Math.max(0,r.fare-r.used-r.cp)+tx;r.tot=tot;
+  return[`AUTOMATED REFUND - TRAINING            ${f7(today())}`,`TKT ${tnum(t)}   ${t.name}`,`ISSUED ${f7(t.day)}   FP ${t.fp}`,`FARE PAID              USD ${lp(m2(r.fare),9)}`,`FARE USED           U  USD ${lp(m2(r.used),9)}`,`CANCELLATION FEE    CP USD ${lp(m2(r.cp),9)}`,...r.tax.map((x,i)=>`TAX ${i+1}  ${x[0]}             USD ${lp(m2(x[1]),9)}`),`REFUND TOTAL           USD ${lp(m2(tot),9)}`,...(r.nr?['FARE IS NON-REFUNDABLE - TAXES ONLY']:[]),'CHECK ALL AMOUNTS, THEN ENTER TRFP'].join('\n')}
+const newLoc=()=>{let s='',h=hash(String(S.tn)+Object.keys(S.db).length+Date.now()+Math.random());for(let i=0;i<6;i++){s+='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[h%32];h=i===2?hash(s+h):Math.floor(h/32)}return S.db[s]?newLoc():s};
+function checkSave(){
+  const p=S.p;if(!p.names.length)bad('NEEDNAME');if(!p.segs.length&&!p.fa.length)bad('NOITIN');
+  if(real(p).some(s=>s.n!==p.names.length))bad('NAMES');if(!p.ap.length)bad('NEEDAP');if(!p.tk)bad('NEEDTK');if(!p.rf)bad('NEEDRF');
+  for(let i=1;i<p.segs.length;i++){const a=p.segs[i-1],b=p.segs[i];if(!a.arnk&&!b.arnk&&a.d!==b.o&&!S.warn){S.warn=true;bad('CONT')}}
+}
+function open(loc){if(S.dirty||S.par)bad('FINISH');if(!S.db[loc])bad('NOTFOUND');S.p=cl(S.db[loc]);S.dirty=false;return show()}
+function names(s){
+  const hold=[],t=s.replace(/\(([^)]*)\)/g,(_,x)=>{hold.push(x);return`~${hold.length-1}~`}),out=[];
+  const re=/(\d)([A-Z][A-Z' -]*)((?:\/[A-Z][A-Z ]*(?:~\d+~)?)+)/y;let m;re.lastIndex=0;let end=0;
+  while(m=re.exec(t)){end=re.lastIndex;const fs=m[3].slice(1).split('/');if(fs.length!==+m[1])bad('NAME');
+    fs.forEach(f=>{const x=/^([A-Z][A-Z ]*?)(?: (MR|MRS|MS|MISS|MSTR|DR))?\s*(?:~(\d+)~)?$/.exec(f);if(!x)bad('NAME');
+      const n={last:m[2].trim(),first:x[1].trim(),title:x[2]||'',type:'ADT'};if(x[3]!==undefined)extra(n,hold[x[3]]);out.push(n)})}
+  if(!out.length||end!==t.length)bad('NAME');return out;
+}
+function extra(n,x){let m;const age=s=>(today()-birth(s))/365.25;
+  if(m=/^CHD\/(\d{2}[A-Z]{3}\d{2})$/.exec(x)){const a=age(m[1]);if(a<2||a>=12)bad('AGE');n.type='CHD';n.dob=m[1]}
+  else if(m=/^INF([A-Z' -]*)\/([A-Z ]+)\/(\d{2}[A-Z]{3}\d{2})$/.exec(x)){if(age(m[3])>=2)bad('AGE');n.inf={last:m[1].trim()||n.last,first:m[2].trim(),dob:m[3]}}
+  else bad('NAME')}
+const refs=s=>{const r={};(s.match(/\/[PS]\d+/g)||[]).forEach(x=>{if(x[1]==='P')r.p=paxAt(+x.slice(2))+1;else r.s=segAt(+x.slice(2)).id});return r};
+const bk=o=>o.segs.map(s=>({...s}));
+
+/* ---------- commands: [pattern, handler] tried in order ---------- */
+const C=[
+[/^JI ?\d{4}[A-Z]{2}(\/(SU|GS|AS|PR|TR))?$/,()=>{if(S.on)bad('SIGNED');S.on=true;return`${f7(today())}  ${OFFICE}  SIGN IN COMPLETE - AREA A\nTRAINING MODE - NOT LIVE`}],
+[/^JO\*?$/,()=>{if(S.dirty)bad('FINISH');S.on=false;S.p=blank();return'AREA A SIGN OUT COMPLETE'}],
+[/^JD$/,()=>`WORK AREAS  ${OFFICE}\nA  SIGNED    ${S.sign}/SU   ${S.dirty?'PNR MODIFY':has(S.p)?'PNR DISPLAY':'PNR NOT STARTED'}\nB  NOT SIGNED`],
+[/^HE ?(.*)$/,m=>help(m[1].trim())],
+[/^M([DU])$/,m=>{const v=S.av;if(!v)bad('NOAV');const z=v.b?4:6,q=v.a;if(m[1]==='D'){if((q.pg+1)*z>=q.res.length)return'NO MORE FLIGHTS';q.pg++}else{if(!q.pg)return'ALREADY AT TOP';q.pg--}return avShow()}],
+/* encode, time, tools */
+[/^DAC ?([A-Z]{3})$/,m=>{const a=city(m[1]),x=AP[a];return`DAC${m[1]}\nAIRPORT: ${a} - ${x[1]}\nCITY:    ${x[0]} /${x[2]}`}],
+[/^DAN ?([A-Z ]{3,})$/,m=>{const r=Object.entries(AP).filter(([,x])=>x[0].startsWith(m[1].trim())||x[1].includes(m[1].trim()));if(!r.length)bad('CITY');return r.map(([c,x])=>`${c}  ${x[0]}, ${x[1]} /${x[2]}`).join('\n')}],
+[/^DNA ?([A-Z0-9 ]{2,})$/,m=>{const q=m[1].trim(),r=Object.entries(AL).filter(([c,x])=>q.length===2?c===q:x[0].includes(q));if(!r.length)bad('AIRLINE');return r.map(([c,x])=>`${c}/${x[1]}  ${x[0]}`).join('\n')}],
+[/^DD(\d{2}[A-Z]{3})?\/(-?\d{1,3})$/,m=>{const a=m[1]?pd(m[1]):today(),b=a+ +m[2];return`${f7(a)} ${+m[2]<0?'-':'+'} ${Math.abs(m[2])} DAYS = ${f7(b)}  DAY ${dow(b)}`}],
+[/^DD ?([A-Z]{3})?$/,m=>{const a=m[1]?city(m[1]):'BEY',d=new Date();return`${a} ${AP[a][0]}\nLOCAL TIME ${new Intl.DateTimeFormat('en-GB',{timeZone:AP[a][5],weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).toUpperCase()}`}],
+[/^DF ?([\d.]+)([;+*\/-])([\d.]+)$/,m=>{const a=+m[1],b=+m[3],r={';':a+b,'+':a+b,'-':a-b,'*':a*b,'/':a/b}[m[2]];if(!isFinite(r))bad('FORMAT');return`${m[1]} ${m[2]===';'?'+':m[2]} ${m[3]} = ${+r.toFixed(4)}`}],
+[/^FQC ?([\d.]+)([A-Z]{3})\/([A-Z]{3})$/,m=>{if(!RATES[m[2]]||!RATES[m[3]])bad('CUR');return`${m[1]} ${m[2]} = ${m2(m[1]/RATES[m[2]]*RATES[m[3]])} ${m[3]}\nTRAINING RATE - NOT LIVE`}],
+[/^DO ?([A-Z0-9]{2})(\d{1,4})\/(\d{2}[A-Z]{3})$/,m=>{const cx=airline(m[1]),dn=pd(m[3]),h=AL[cx][2];for(const a of Object.keys(AP))for(const f of[...direct(cx,h,a,dn),...direct(cx,a,h,dn)])if(f.no===+m[2])return`${cx} ${f.no}  ${f5(dn)}\n${f.o} ${hm(f.dep)}   ${f.d} ${hm(f.arr)}${f.adn>dn?'+1':''}   ${f.eq}   FLYING TIME ${Math.floor(f.dur/60)}:${lp(f.dur%60,2,'0')}`;bad('FLTNO')}],
+/* availability */
+[/^(AN|SN|TN)(\d{2}[A-Z]{3})([A-Z]{3})([A-Z]{3})((?:\/[AC][A-Z0-9]+)*)(?:\*(\d{2}[A-Z]{3}))?$/,m=>{let al,c;(m[5].match(/\/[AC][A-Z0-9]+/g)||[]).forEach(o=>{if(o[1]==='A')al=o.slice(2);else c=o.slice(2)});
+  const dn=pd(m[2]);if(m[1]==='TN'){const o=city(m[3]),d=city(m[4]);const L=[`** TIMETABLE TRAINING ** ${o}${d}  7 DAYS FROM ${f5(dn)}`],seen={};for(let i=0;i<7;i++)search(o,d,dn+i,al).filter(x=>x.length===1).forEach(([f])=>(seen[f.cx+lp(f.no,4)+`  ${hm(f.dep)} ${hm(f.arr)}`]=seen[f.cx+lp(f.no,4)+`  ${hm(f.dep)} ${hm(f.arr)}`]||[]).push(dow(dn+i)));if(!Object.keys(seen).length)bad('NOFLT');Object.entries(seen).forEach(([k,v])=>L.push(`   ${k}   DAYS ${v.sort().join('')}`));return L.join('\n')}
+  const ret=m[6]?pd(m[6]):null;if(ret!==null&&ret<dn)bad('DATE');return avail(m[1],m[3],m[4],dn,al,c,ret)}],
+[/^AC(R)?(?:(-?\d{1,3})|(\d{2}[A-Z]{3}))?(?:\/A([A-Z0-9]{2}))?$/,m=>{const v=S.av;if(!v)bad('NOAV');if(!m[1]&&!m[2]&&!m[3]&&!m[4])bad('FORMAT');const q=v.a,dn=m[3]?pd(m[3]):q.dn+ +(m[2]||0);if(dn<today())bad('DATE');return avail(v.kind,m[1]?q.d:q.o,m[1]?q.o:q.d,dn,m[4]||v.al,v.cls)}],
+/* sell */
+[/^SS(\d)([A-Z]+)(\d{1,2})(?:\*([A-Z]*)(\d{1,2}))?(\/PE)?$/,m=>{if(!S.av)bad('NOAV');const a=S.av.map[m[3]],b=m[5]&&S.av.map[m[5]];if(!a||(m[5]&&!b))bad('LINE');const keep=S.p.segs.slice();try{sell(+m[1],m[2],a,m[6]);if(b)sell(+m[1],m[4]||m[2],b,m[6])}catch(e){S.p.segs=keep;throw e}return soldOut()}],
+[/^SS ?([A-Z][A-Z0-9])(\d{1,4})([A-Z])(\d{2}[A-Z]{3})([A-Z]{3})([A-Z]{3})(GK)?(\d)$/,m=>{const cx=airline(m[1]),dn=pd(m[4]),o=city(m[5]),d=city(m[6]);if(!MUL[m[3]])bad('CLASS');const f=direct(cx,o,d,dn).find(x=>x.no===+m[2]);
+  if(m[7]){const abs=dn*1440+600-off(o,dn),g=f||{cx,no:+m[2],o,d,dn,dep:600,dur:120,abs,end:abs+120,adn:dn,arr:720,eq:'320'};addSeg(S.p,g,m[3],+m[8],'GK')}else{if(!f)bad('FLTNO');sell(+m[8],m[3],[f])}return soldOut()}],
+[/^SI ?ARNK$/,()=>{const p=S.p;if(!p.segs.length)bad('NOITIN');let i=p.segs.findIndex((s,j)=>p.segs[j+1]&&!s.arnk&&!p.segs[j+1].arnk&&s.d!==p.segs[j+1].o);if(i<0)i=p.segs.length-1;p.segs.push({arnk:true,abs:p.segs[i].abs+1,id:p.sid++});sortSegs(p);mod();return show()}],
+[/^SB ?([A-Z])(\d{1,2})?$/,m=>{const p=pnr();if(!MUL[m[1]])bad('CLASS');const a=m[2]?[segAt(+m[2])]:real(p);if(!a.length)bad('NOITIN');if(a.some(s=>seats(s,m[1])<s.n))bad('NOSEAT');a.forEach(s=>s.cls=m[1]);return soldOut()}],
+[/^SB ?(\d{2}[A-Z]{3})(\d{1,2})$/,m=>{pnr();const s=segAt(+m[2]),dn=pd(m[1]),f=direct(s.cx,s.o,s.d,dn).find(x=>x.no===s.no);if(!f)bad('FLTNO');if(seats(f,s.cls)<s.n)bad('NOSEAT');Object.assign(s,f,{id:S.p.sid++});return soldOut()}],
+/* names */
+[/^NM ?(\d.*)$/,m=>{const n=names(m[1]);if(S.p.names.length+n.length>9)bad('NAMES');S.p.names.push(...n);dropTst(S.p);mod();return show()}],
+[/^(\d)\/(?:\((.+)\))?$/,m=>{pnr();const n=S.p.names[paxAt(+m[1])];if(m[2])extra(n,m[2]);else{delete n.inf;delete n.dob;n.type='ADT'}dropTst(S.p);mod();return show()}],
+/* contacts, ticketing, received from, save */
+[/^AP(M|E|N|H|B)-(.+)$/,m=>{if(m[1]==='E'&&!/^[^@\s]+@[^@\s]+\.[A-Z]{2,}(\/P\d)?$/.test(m[2]))bad('FORMAT');if((m[1]==='M'||m[1]==='H'||m[1]==='B')&&!/^\+?[\d ]{6,}(\/P\d)?$/.test(m[2]))bad('FORMAT');S.p.ap.push(`AP${m[1]} ${m[2]}`);mod();return show()}],
+[/^AP(?: (.+))?$/,m=>{S.p.ap.push('AP '+(m[1]||'BEY +961 1 000000 - ADEL TRAINING TRAVEL - A'));mod();return show()}],
+[/^TK ?(OK|TL)(\d{2}[A-Z]{3})?(?:\/\d{4})?$/,m=>{const d=m[2]?pd(m[2]):today();S.p.tk=`TK ${m[1]}${f5(d)}/${OFFICE}`;mod();return show()}],
+[/^TK ?XL ?(\d{2}[A-Z]{3})(?:\/([01]\d|2[0-3])([0-5]\d))?$/,m=>{S.p.tk=`TK XL${f5(pd(m[1]))}/${m[2]?m[2]+m[3]:'2359'}/${OFFICE}`;mod();return show()}],
+[/^RF ?(.+)$/,m=>{if(!has(S.p))bad('NOPNR');S.p.rf=m[1];return show()+`\nRF ${m[1]}`}],
+[/^(ER|ET)(K)?$/,m=>{const p=pnr();if(S.par)bad('NEEDEF');if(p.loc&&!S.dirty){const x=show();if(m[1]==='ET')S.p=blank();return m[1]==='ET'?`END OF TRANSACTION COMPLETE - ${p.loc}`:x+'\nNO CHANGES TO SAVE'}
+  checkSave();if(!p.loc){p.loc=newLoc();p.hist.push(`000 ON/${p.names.map(nameTx).join(' ')}`,...p.segs.map(s=>'000 OS/'+segTx(s)))}else p.hist.push(`${lp(p.hist.filter(x=>/RF-/.test(x)).length,3,'0')} CHANGED ${f7(today())}`);p.hist.push(`${lp(p.hist.filter(x=>/RF-/.test(x)).length,3,'0')} RF-${p.rf} ${S.sign}/SU ${f7(today())}`);
+  save();const l=p.loc;if(m[1]==='ET'){S.p=blank();return`END OF TRANSACTION COMPLETE - ${l}`}return show()}],
+[/^EF$/,()=>{if(!S.par)bad('NOSPLIT');checkSave();const p=S.p;p.loc=newLoc();p.sp=[`${f5(today())}/${S.sign}-${S.par.loc}`];p.hist.push('000 SPLIT FROM '+S.par.loc);save();const n=p.loc;S.p=S.par;S.par=null;S.p.sp.push(`${f5(today())}/${S.sign}-${n}`);S.dirty=true;return`NEW PNR FILED - ${n}\nNOW SAVE THE ORIGINAL PNR\n`+show()}],
+[/^IG$/,()=>{S.p=blank();S.dirty=false;S.par=null;S.qm=null;S.fx=null;return'IGNORED'}],
+[/^IR$/,()=>{const l=(S.par||S.p).loc;if(!l)bad('NOPNR');S.par=null;S.p=cl(S.db[l]);S.dirty=false;return'IGNORED - PNR REDISPLAYED\n'+show()}],
+/* remarks, services */
+[/^R(M|C|IR) ?(.+)$/,m=>{S.p.rm.push(`R${m[1]} ${m[2]}`);mod();return show()}],
+[/^OS ?([A-Z0-9]{2}) (.+)$/,m=>{if(m[1]!=='YY')airline(m[1]);pnr();S.p.os.push(`OSI ${m[1]} ${m[2]}`);mod();return show()}],
+[/^SR ?DOCS ?(?:([A-Z0-9]{2}) )?HK1-(.+?)(\/P\d+)?$/,m=>{pnr();const f=m[2].split('-');if(f.length<9||!/^[PIA]$/.test(f[0])||![f[1],f[3]].every(x=>/^[A-Z]{3}$/.test(x))||!/^\w{4,}$/.test(f[2])||!/^(M|F|MI|FI)$/.test(f[5])||!f[7]||!f[8])bad('DOCS');try{birth(f[4]);if(pdob(f[6])<today())bad('DOCS')}catch(e){bad('DOCS')}const r=refs(m[3]||'');if(!r.p&&S.p.names.length!==1)bad('PAXREF');S.p.ssr.push({c:'DOCS',x:`DOCS ${m[1]||'YY'} HK1 ${f.join('/')}`,p:r.p||1});mod();return show()}],
+[/^SR ?FOID ?([A-Z0-9]{2}) HK1-(PP|ID|NI)([A-Z0-9]{4,})(\/P\d+)?$/,m=>{pnr();S.p.ssr.push({c:'FOID',x:`FOID ${m[1]} HK1 ${m[2]}${m[3]}`,p:refs(m[4]||'').p||paxAt(1)+1});mod();return show()}],
+[/^SR ?([A-Z]{4})(?:-([^\/]+))?((?:\/[PS]\d+)*)$/,m=>{pnr();if(!SSRS[m[1]])bad('SSR');if(!real(S.p).length)bad('NOITIN');const r=refs(m[3]);if(!S.p.names.length)bad('NEEDNAME');S.p.ssr.push({c:m[1],x:`${m[1]} ${real(S.p)[0].cx} HN1${m[2]?' '+m[2]:''}`,...r,raw:m[2]||''});mod();return show()}],
+[/^FFN ?([A-Z0-9]{2})-(\w{5,})(\/P\d+)?$/,m=>{pnr();airline(m[1]);const r=refs(m[3]||'');paxAt(r.p||1);S.p.ssr.push({c:'FQTV',x:`FQTV ${m[1]} HK/ ${m[1]}${m[2]}`,p:r.p||1});mod();return show()}],
+/* seats */
+[/^SM ?(\d{1,2})$/,m=>{pnr();return seatMap(segAt(+m[1]))}],
+[/^ST\/(?:(\d{1,2})([A-K])|([AW]))((?:\/[PS]\d+)*)$/,m=>{pnr();const r=refs(m[4]),segs=r.s?real(S.p).filter(s=>s.id===r.s):real(S.p),ps=r.p?[r.p]:S.p.names.map((_,i)=>i+1);if(!segs.length)bad('NOITIN');if(!ps.length)bad('NEEDNAME');if(m[1]&&ps.length>1)bad('PAXREF');
+  const add=[];segs.forEach(s=>ps.forEach(p=>{const used=S.p.st.concat(add).filter(x=>x.s===s.id&&x.p!==p).map(x=>x.seat);let seat;if(m[1]){seat=+m[1]+m[2];if(!seatOk(s,+m[1],m[2])||used.includes(seat))bad('SEAT')}else{const ls=m[3]==='A'?'CD':'AF';for(let i=10;i<=24&&!seat;i++)for(const l of ls)if(!seat&&seatOk(s,i,l)&&!used.includes(i+l))seat=i+l}if(!seat)bad('SEAT');add.push({p,s:s.id,seat})}));
+  S.p.st=S.p.st.filter(x=>!add.some(a=>a.p===x.p&&a.s===x.s)).concat(add);mod();return show()}],
+[/^SX((?:\/[PS]\d+)*)$/,m=>{pnr();const r=refs(m[1]);S.p.st=S.p.st.filter(x=>(r.p&&x.p!==r.p)||(r.s&&x.s!==r.s));mod();return show()}],
+/* cancel, split, copy */
+[/^XI$/,()=>{pnr();if(!S.p.segs.length)bad('NOITIN');S.p.segs=[];S.p.st=[];S.p.ssr=S.p.ssr.filter(x=>!x.s);return soldOut()}],
+[/^XE ?([\d,-]+)$/,m=>{const p=pnr(),e=elems(),r=[...new Set(range(m[1]))];if(r.some(n=>!e[n-1]||['fa','emd'].includes(e[n-1].t)))bad('ELEM');
+  const del={};r.forEach(n=>(del[e[n-1].t]=del[e[n-1].t]||[]).push(e[n-1].i));const keep=(k,t)=>{if(del[t])p[k]=p[k].filter((_,i)=>!del[t].includes(i))};
+  if(del.nm){if(p.fa.length)bad('TKTD');del.nm.sort((a,b)=>b-a).forEach(i=>{['ssr','st'].forEach(k=>{p[k]=p[k].filter(x=>x.p!==i+1);p[k].forEach(x=>{if(x.p>i+1)x.p--})});p.names.splice(i,1)});dropTst(p)}
+  if(del.sg){const ids=del.sg.map(i=>p.segs[i].id);p.ssr=p.ssr.filter((x,i)=>!ids.includes(x.s)||(del.ssr||[]).includes(i));}
+  if(del.ssr){const gone=del.ssr.map(i=>e.find(x=>x.t==='ssr'&&x.i===i).x);const now=elems().filter(x=>x.t==='ssr'&&gone.includes(x.x)).map(x=>x.i);p.ssr=p.ssr.filter((_,i)=>!now.includes(i))}
+  keep('st','st');if(del.sg){const ids=del.sg.map(i=>p.segs[i].id);keep('segs','sg');p.st=p.st.filter(x=>!ids.includes(x.s));dropTst(p)}
+  keep('ap','ap');keep('os','os');keep('rm','rm');['tk','fe','fm','fp','fpo','ft','fv'].forEach(k=>{if(del[k])p[k]=null});mod();return has(p)?show():'PNR EMPTY'}],
+[/^SP ?([\d,-]+)$/,m=>{const p=pnr();if(S.dirty)bad('FINISH');const r=range(m[1]);if(!p.loc||r.some(n=>!p.names[n-1])||r.length>=p.names.length)bad('SPLIT');if(p.fa.length)bad('NOTSIM');
+  const part=k=>{const q=cl(p),ix=p.names.map((_,i)=>i).filter(i=>r.includes(i+1)===k);q.names=ix.map(i=>p.names[i]);q.segs.forEach(s=>{if(!s.arnk)s.n=ix.length});['ssr','st'].forEach(z=>q[z]=q[z].filter(x=>!x.p||ix.includes(x.p-1)).map(x=>x.p?{...x,p:ix.indexOf(x.p-1)+1}:x));q.tst=[];q.tsm=[];q.rf=null;return q};
+  S.par=part(false);S.p=part(true);S.p.loc=null;S.p.hist=[];S.dirty=true;return'- ASSOCIATE PNR -\n'+show()}],
+[/^RR(I|P)$/,m=>{const p=pnr();if(S.dirty)bad('FINISH');const q=blank();if(m[1]==='I'){q.segs=bk(p);q.sid=p.sid}else{q.names=cl(p.names).map(n=>n);q.ap=p.ap.slice();q.ssr=cl(p.ssr).filter(x=>!x.s)}S.p=q;S.dirty=true;return`- COPIED FROM ${p.loc||'PNR'} -\n`+show()}],
+/* retrieve */
+[/^RTA$/,()=>show('sg')],[/^RTN$/,()=>show('nm')],[/^RTG$/,()=>show('ssr')],
+[/^RH$/,()=>{const p=pnr();if(!p.loc)bad('NOPNR');return`HISTORY ${p.loc}\n`+p.hist.join('\n')}],
+[/^RTTKT\/(\d{3})-?(\d{10})$/,m=>open(findT(m[1],m[2]).loc)],
+[/^RT\/([A-Z]+)(?:\/([A-Z]+))?$/,m=>{const r=Object.values(S.db).filter(p=>p.names.some(n=>n.last.startsWith(m[1])&&(!m[2]||n.first.startsWith(m[2]))));if(!r.length)bad('NOTFOUND');if(r.length===1)return open(r[0].loc);S.list=r.map(p=>p.loc);return r.map((p,i)=>`${lp(i+1,3)} ${pad(p.names[0].last+'/'+p.names[0].first,20)} ${real(p)[0]?segTx(real(p)[0]).slice(0,23):'NO ACTIVE ITIN'}  ${p.loc}`).join('\n')+'\nENTER RT AND THE LINE NUMBER, SUCH AS RT1'}],
+[/^RT(\d{1,2})$/,m=>{if(!S.list||!S.list[m[1]-1])bad('LINE');return open(S.list[m[1]-1])}],
+[/^RT$/,()=>show()],
+[/^RT ?([A-Z0-9]{6})$/,m=>open(m[1])],
+/* fares */
+[/^FQD ?([A-Z]{3})([A-Z]{3})((?:\/.+)?)$/,m=>{const o=city(m[1]),d=city(m[2]);if(o===d)bad('FORMAT');let al,c;m[3].split('/').filter(Boolean).forEach(x=>{let y;if(y=/^A([A-Z0-9]{2})$/.exec(x))al=airline(y[1]);else if(y=/^C([A-Z])$/.exec(x))c=y[1];else if(y=/^D(\d{2}[A-Z]{3})$/.exec(x))pd(y[1]);else bad('NOTSIM')});
+  if(!al){const r=search(o,d,today()+20);if(!r.length)bad('NOFLT');al=r[0][0].cx}const L=CLS.filter(x=>!c||x===c).sort((a,b)=>MUL[a]-MUL[b]);if(!L.length)bad('CLASS');S.fq={o,d,al,L};
+  return[`FQD ${o}${d}/A${al}   TRAINING FARES  USD`,'LN FARE BASIS   OW USD   RT USD  B  CHG   REFUND',...L.map((x,i)=>{const f=legFare({o,d},x),r=RULE(x);return`${lp(i+1,2,'0')} ${pad(x+(BIZ.includes(x)?'BIZ':'ECO')+AP[o][2],10)} ${lp(f,8)} ${lp(f*2,8)}  ${x} ${lp(r.ch||'FREE',4)} ${lp(r.rf===null?'NON-REF':r.rf||'FREE',8)}`})].join('\n')}],
+[/^FQN ?(\d{1,2})(?:(\*|\/\/)([A-Z]{2})?)?$/,m=>{if(!S.fq)bad('NOFARES');const c=S.fq.L[m[1]-1];if(!c)bad('LINE');if(m[2]==='*'&&!m[3])return`FARE RULE MENU - LINE ${m[1]}\nPE  PENALTIES\nAP  ADVANCE PURCHASE\nMX  MAXIMUM STAY\nENTER FQN${m[1]}*PE`;const r=RULE(c);
+  if(m[3]&&m[3]!=='PE')return m[3]==='AP'?'ADVANCE PURCHASE\nNO RESTRICTION IN TRAINING DATA':m[3]==='MX'?'MAXIMUM STAY\n12 MONTHS':bad('NOTSIM');
+  return[`FARE RULE  ${c}${BIZ.includes(c)?'BIZ':'ECO'}${AP[S.fq.o][2]}   PE.PENALTIES`,'CHANGES',`  ${r.ch?'CHARGE USD '+r.ch+' PLUS FARE DIFFERENCE':'PERMITTED WITHOUT FEE, PAY FARE DIFFERENCE'}`,...(m[2]==='//'?[]:['CANCELLATIONS',`  ${r.rf===null?'NON-REFUNDABLE. UNUSED TAXES CAN BE REFUNDED':r.rf?'CHARGE USD '+r.rf:'FULLY REFUNDABLE'}`])].join('\n')}],
+/* pricing */
+[/^FXX((?:\/.+)?)$/,m=>price(m[1],false)],
+[/^FXP((?:\/.+)?)$/,m=>price(m[1],true)],
+[/^FXL$/,()=>{const p=pnr(),k=real(p);if(!k.length)bad('NOITIN');const c=k.map(s=>BIZ.includes(s.cls)?'D':'V');return priceTable([{name:'LOWEST - ANY SEAT',q:quote(k.map((s,i)=>({...s,cls:c[i]})),'ADT'),n:1}],[`CLASSES ${c.join(' ')} - AVAILABILITY NOT CHECKED`,'INFORMATION ONLY - NO TST CREATED'])}],
+[/^FXA$/,()=>{const p=pnr(),k=real(p);if(!k.length)bad('NOITIN');const n=p.names.length||1,o=[low(p)];k.forEach((s,i)=>{const x=k.map(y=>y.cls);x[i]=low(p)[i];o.push(x)});const seen=new Set([k.map(s=>s.cls).join('')]),opts=o.filter(x=>!seen.has(x.join(''))&&seen.add(x.join('')));
+  const L=['LOWEST AVAILABLE FARES              PER ADULT USD',`   BOOKED NOW  ${k.map(s=>s.cls).join(' ')}   ${lp(m2(quote(k,'ADT').total),10)}`];S.fx={kind:'pnr',opts};opts.forEach((c,i)=>L.push(`${lp(i+1,2)} REBOOK TO   ${c.join(' ')}   ${lp(m2(quote(k.map((s,j)=>({...s,cls:c[j]})),'ADT').total),10)}`));L.push(opts.length?'ENTER FXU AND THE LINE NUMBER TO REBOOK AND STORE':'ALREADY IN THE LOWEST AVAILABLE CLASS');return L.join('\n')}],
+[/^FX(B|R)$/,m=>{const p=pnr();if(!real(p).length)bad('NOITIN');if(m[1]==='B'&&!p.names.length)bad('NEEDNAME');if(p.names.some((_,i)=>live(p,i)))bad('TKTD');const a=real(p).map(s=>s.cls).join(' '),c=low(p);rebook(c);return`REBOOKED ${a} TO ${c.join(' ')}\n`+price('',m[1]==='B')}],
+[/^FXD(\d)?([A-Z]{3})((?:\/D\d{2}[A-Z]{3}[A-Z]{3})+)((?:\/\/.+)?)$/,m=>{let al,biz=false,n=+(m[1]||1);const px={ADT:n,CHD:0,INF:0};m[4].split('//').filter(Boolean).forEach(x=>{let y;if(y=/^A([A-Z0-9]{2})$/.exec(x))al=airline(y[1]);else if(/^K[CF]$/.test(x))biz=true;else if(x==='KM'||x==='KW')biz=false;else if(/^(PAX|RCH|INF)\//.test(x)){const t=x.split('/');for(let i=0;i<t.length;i+=2){const k={PAX:'ADT',RCH:'CHD',INF:'INF'}[t[i]],v=+t[i+1];if(!k||!v)bad('FORMAT');px[k]=v}}else bad('NOTSIM')});
+  n=px.ADT+px.CHD;if(n<1||n>9)bad('FORMAT');let from=city(m[2]),prev=0;const legs=m[3].slice(1).split('/').map(x=>{const dn=pd(x.slice(1,6)),to=city(x.slice(6));if(dn<prev||to===from)bad('DATE');prev=dn;const l=[from,to,dn];from=to;return l});return master(legs,al,biz,n,px)}],
+[/^FXD((?:\/\/A[A-Z0-9]{2})?)$/,m=>{const p=pnr(),k=real(p);if(!k.length)bad('NOITIN');const legs=[];k.forEach(s=>{const l=legs[legs.length-1];if(l&&l.end&&s.abs-l.end<1440&&l[1]===s.o){l[1]=s.d;l.end=s.end}else{const x=[s.o,s.d,s.dn];x.end=s.end;legs.push(x)}});const n=p.names.length||1,px={ADT:p.names.filter(x=>x.type==='ADT').length||1,CHD:p.names.filter(x=>x.type==='CHD').length,INF:p.names.filter(x=>x.inf).length};return master(legs.map(l=>[l[0],l[1],l[2]]),m[1]?airline(m[1].slice(3)):null,BIZ.includes(k[0].cls),n,px)}],
+[/^FX(Z|U)(\d)$/,m=>{if(!S.fx)bad('NOOPT');const o=S.fx.opts[m[2]-1];if(!o)bad('LINE');const p=S.p;if(m[1]==='U'&&!p.names.length)bad('NEEDNAME');if(p.names.some((_,i)=>live(p,i)))bad('TKTD');
+  if(S.fx.kind==='pnr'){if(o.length!==real(p).length)bad('NOOPT');rebook(o)}else{if(m[1]==='U'&&p.names.length!==S.fx.n)bad('NAMES');p.segs=[];p.st=[];o.segs.forEach(s=>addSeg(p,s,s.cls,S.fx.n,'HK'));dropTst(p);sortSegs(p);mod()}S.fx=null;return(m[1]==='U'?price('',true)+'\n':'')+show()}],
+[/^TQT(?:\/T(\d))?$/,m=>{const p=pnr();if(!p.tst.length)bad('NOTST');if(m[1]){if(!p.tst[m[1]-1])bad('NOTST');return tstTx(p.tst[m[1]-1],m[1]-1)}if(p.tst.length===1)return tstTx(p.tst[0],0);return['T   P/S   NAME                  TOTAL USD',...p.tst.map((t,i)=>`${i+1}   ${pad('.'+t.pax.map(x=>x+1).join('.'),5)} ${pad(t.type==='INF'?p.names[t.pax[0]].inf.first+' (INF)':p.names[t.pax[0]].last+'/'+p.names[t.pax[0]].first,20)} ${lp(m2(t.total),9)}${t.done?' *TICKETED*':''}`),'ENTER TQT/T1 TO OPEN ONE'].join('\n')}],
+[/^TTE(?:\/(ALL|T(\d)))?$/,m=>{const p=pnr();if(!p.tst.length)bad('NOTST');if(m[2]){if(!p.tst[m[2]-1])bad('NOTST');p.tst.splice(m[2]-1,1)}else p.tst=[];mod();return'TST DELETED'}],
+/* payment */
+[/^FP ?O\/(CASH|CHECK|CC[A-Z]{2}[\dX]*(?:\/\d{4})?)(?:\+\/(CASH|CHECK|CC[A-Z]{2}[\dX]*(?:\/\d{4})?))?$/,m=>{const p=pnr();if(p.fp)bad('DUPFP');p.fpo=m[1]+(m[2]?'+/'+m[2]:'');mod();return show()}],
+[/^FP ?(CASH|CHECK|INV ?\w+|CC[A-Z]{2}\d{6,16}\/\d{4})$/,m=>{const p=pnr();if(p.fp||p.fpo)bad('DUPFP');p.fp=m[1].replace(/^(CC[A-Z]{2})\d+(\d{4})\//,'$1XXXXXXXX$2/');mod();return show()}],
+[/^FM ?(\d{1,2}(?:\.\d+)?)A?$/,m=>{pnr().fm=m[1];mod();return show()}],[/^FT ?(.+)$/,m=>{pnr().ft=m[1];mod();return show()}],[/^FE ?(.+)$/,m=>{pnr().fe=m[1];mod();return show()}],[/^FV ?([A-Z0-9]{2})$/,m=>{pnr().fv=airline(m[1]);mod();return show()}],
+/* ticketing */
+[/^TTP\/ETRV\/L(\d+)\/S(\d+)\/E(\d)$/,m=>{const p=pnr();if(S.dirty)bad('ENDFIRST');const a=p.fa[el(+m[1],'fa').i],t=S.tk[a.no],c=t.cp[m[3]-1],s=segAt(+m[2]);if(!c||c.st!=='O')bad('STATUS');if(c.o!==s.o||c.d!==s.d||c.cls!==s.cls||c.cx!==s.cx)bad('REVAL');Object.assign(c,{no:s.no,dn:s.dn,dep:s.dep});return`OK - COUPON ${m[3]} OF ${tnum(t)} REVALIDATED\n${s.cx} ${s.no} ${s.cls} ${f5(s.dn)} ${s.o}${s.d}`}],
+[/^TTP((?:\/(?:P[\d,-]+|T\d|INF|PAX|RT|ET|TTM|M\d))*)$/,m=>{const p=pnr();if(!p.loc||S.dirty)bad('ENDFIRST');if(!p.tst.length)bad('NOTST');const o=m[1].split('/').filter(Boolean);let t=p.tst.filter(x=>!x.done);
+  if(o.includes('INF'))t=t.filter(x=>x.type==='INF');if(o.includes('PAX'))t=t.filter(x=>x.type!=='INF');const T=o.find(x=>/^T\d$/.test(x));if(T)t=t.filter(x=>x===p.tst[T[1]-1]);
+  const P=o.find(x=>/^P\d/.test(x));if(P){const r=range(P.slice(1)).map(paxAt);const spl=[];t=t.filter(x=>x.pax.some(i=>r.includes(i))).map(x=>{const a=x.pax.filter(i=>r.includes(i)),b=x.pax.filter(i=>!r.includes(i));if(b.length){spl.push({...x,pax:b});x.pax=a}return x});p.tst.push(...spl)}
+  if(!t.length)bad('NOTHING');if(real(p).some(s=>s.st!=='HK'&&t.some(x=>x.sid.includes(s.id))))bad('WL');
+  if(t.some(x=>x.ex)){if(!p.fpo)bad('FPO');if(t.some(x=>x.ex&&x.total>0)&&!p.fpo.includes('+'))bad('FPO');if(o.includes('TTM')&&p.tsm.some(x=>!x.done&&!x.fp))bad('TSMFP')}else if(!p.fp&&!p.fpo)bad('NOFP');if(p.fm===null)bad('NOFM');
+  const n=t.flatMap(x=>issue(p,x));let e=[];if(o.includes('TTM')&&p.tsm.some(x=>!x.done))e=issueEmd(p);p.tk=`TK OK${f5(today())}/${OFFICE}//ET${p.fv}`;p.hist.push(`001 TICKETED ${n.join(' ')}`);save();
+  const left=p.tsm.some(x=>!x.done);return['OK ETICKET',...n.map(x=>'  '+x),...(e.length?['OK EMD',...e.map(x=>'  '+x)]:[]),...(left?['FEE NOT YET ISSUED - ENTER TTM']:[]),show()].join('\n')}],
+[/^TTM$/,()=>{const p=pnr();if(!p.loc||S.dirty)bad('ENDFIRST');const e=issueEmd(p);save();return['OK EMD',...e.map(x=>'  '+x),show()].join('\n')}],
+[/^TWD(?:\/(?:TKT)?(\d{3})-?(\d{10})|\/L(\d+))?$/,m=>{let t;if(m[2])t=findT(m[1],m[2]);else{const p=pnr();if(m[3])t=S.tk[p.fa[el(+m[3],'fa').i].no];else{if(!p.fa.length)bad('NOTKT');t=S.tk[p.fa[p.fa.length-1].no]}}
+  return[`TKT-${tnum(t)}        RCI-            1A LOC-${t.loc}`,` OD-${t.cp[0].o}${t.cp[t.cp.length-1].d}  DOI-${f7(t.day)}  IOI-${OFFICE}`,` 1.${t.name}   ${t.type}`,...t.cp.map((c,i)=>` ${i+1} O ${c.o} ${c.cx} ${lp(c.no,4)} ${c.cls} ${f5(c.dn)} ${hm(c.dep)} OK ${pad(t.fb[i]||'',11)} ${c.st}`),` FARE USD ${m2(t.fare)}   TAX ${t.tax.map(x=>m2(x[1])+x[0]).join(' ')||'NONE'}`,` TOTAL USD ${m2(t.total)}   /FC FP ${t.fp}`,...(t.old?[` ISSUED IN EXCHANGE FOR ${t.old}`]:[])].join('\n')}],
+[/^ITR(?:\/(?:L(\d+)|COPY|TKT(\d{3})-?(\d{10}))|-EML-(\S+@\S+))?$/,m=>{const p=m[3]?null:pnr();if(m[4]&&!/\.[A-Z]{2,}$/.test(m[4]))bad('FORMAT');const a=m[3]?[findT(m[2],m[3])]:m[1]?[S.tk[p.fa[el(+m[1],'fa').i].no]]:p.fa.map(f=>S.tk[f.no]);if(!a.length)bad('NOTKT');return a.map(t=>`ELECTRONIC TICKET RECEIPT - TRAINING\n${t.name}   ${tnum(t)}\n${t.cp.map(c=>`${c.cx} ${c.no} ${AP[c.o][0]} - ${AP[c.d][0]}  ${f5(c.dn)} ${hm(c.dep)}`).join('\n')}\nTOTAL USD ${m2(t.total)}`).join('\n\n')+(m[4]?`\n\nOK - NOT REALLY SENT: TRAINING EMAIL TO ${m[4]}`:'')}],
+[/^(IEP|IED|WRA\/RT)$/,()=>{const p=pnr();return`ITINERARY - TRAINING PRINT${p.loc?'   '+p.loc:''}\n${p.names.map(nameTx).join('\n')}\n${real(p).map(s=>`${s.cx} ${s.no}  ${f5(s.dn)}  ${AP[s.o][0]} ${hm(s.dep)} - ${AP[s.d][0]} ${hm(s.arr)}`).join('\n')}`}],
+/* sales report, void */
+[/^TJ(Q|D)((?:\/.+)?)$/,m=>{let r=S.sales,a=today(),b=a,L='TODAY',all=false;m[2].split('/').filter(Boolean).forEach(x=>{let y;if(y=/^D-(\d{2}[A-Z]{3})(\d{2}[A-Z]{3})?$/.exec(x)){const pp=s=>{let n=pd(s);const[d,mm,yy]=dmy(n);return n>today()?toDn(yy-1,mm,d):n};a=pp(y[1]);b=y[2]?pp(y[2]):a;L=f5(a)+'-'+f5(b)}else if(y=/^QTC-(CANX|RFND|TKTT|EMDA)$/.exec(x))r=r.filter(s=>s.kind===y[1]);else if(y=/^QVP-([A-Z0-9]{2})$/.exec(x))r=r.filter(s=>s.cx===y[1]);else if(x==='SOF')all=true;else bad('NOTSIM')});r=r.filter(s=>s.day>=a&&s.day<=b);
+  const sum=k=>r.filter(s=>s.kind===k).reduce((t,s)=>t+s.amt,0);if(m[1]==='D')return[`DAILY TOTALS  ${L}   ${all?OFFICE:S.sign}`,`SALES    USD ${lp(m2(sum('TKTT')+sum('EMDA')),10)}`,`REFUNDS  USD ${lp(m2(sum('RFND')),10)}`,`TO REMIT USD ${lp(m2(sum('TKTT')+sum('EMDA')-sum('RFND')),10)}`].join('\n');
+  return[`QUERY REPORT  ${L}   ${all?OFFICE:S.sign}`,'SEQ NO  A/L DOC NUMBER   TOTAL USD  PAX NAME         TRNC  RLOC',...(r.length?r.map(s=>`${lp(s.seq,6,'0')}  ${s.pre} ${s.no} ${lp(m2(s.amt),11)}  ${pad(s.name.slice(0,15),16)} ${s.kind}  ${s.loc}`):['NO DOCUMENTS FOUND'])].join('\n')}],
+[/^TRDC\/(?:TK-(?:(\d{3})-?)?(\d{10})|(\d{6}))$/,m=>{if(m[3]){const s=S.sales.find(x=>x.seq===+m[3]);if(!s||!S.tk[s.no])bad('NOTKT');return voidT(S.tk[s.no])}return voidT(findT(m[1],m[2]))}],
+[/^TWX(?:\/L(\d+))?$/,m=>{const p=pnr();if(!p.fa.length)bad('NOTKT');return voidT(S.tk[p.fa[m[1]?el(+m[1],'fa').i:p.fa.length-1].no])}],
+/* refund */
+[/^TRF\/?(\d{3})-?(\d{10})(?:\/(ATC|FULL))?$/,m=>{const t=findT(m[1],m[2]);if(t.cp.some(c=>c.st!=='O'))bad('STATUS');const r=penalty(t.cls,'rf'),nr=r===null;S.rf={no:t.no,fare:nr?0:t.fare,used:0,cp:nr?0:t.type==='INF'?0:Math.min(r,t.fare),tax:t.tax.filter(x=>!nr||x[0]!=='YQ').map(x=>x.slice()),nr};return refTx()}],
+[/^TRFU\/(?:CP(\d+(?:\.\d+)?)([AP])?|U(\d+(?:\.\d+)?)|TX(\d)|TU(\d)-(\d+(?:\.\d+)?))$/,m=>{const r=S.rf;if(!r)bad('NOTRF');if(m[1])r.cp=m[2]==='P'?r.fare*m[1]/100:+m[1];else if(m[3])r.used=+m[3];else if(m[4]){if(!r.tax[m[4]-1])bad('LINE');r.tax.splice(m[4]-1,1)}else{if(!r.tax[m[5]-1])bad('LINE');r.tax[m[5]-1][1]=+m[6]}return refTx()}],
+[/^TRFP$/,()=>{const r=S.rf;if(!r)bad('NOTRF');refTx();const t=S.tk[r.no];t.cp.forEach(c=>c.st='R');S.sales.push({seq:++S.seq,no:t.no,pre:t.pre,cx:t.cx,kind:'RFND',amt:r.tot,name:t.name,day:today(),loc:t.loc});S.rf=null;return`OK - REFUND PROCESSED\n${tnum(t)}   USD ${m2(r.tot)}\nCOUPON STATUS IS NOW R`}],
+[/^TRFIG$/,()=>{S.rf=null;return'REFUND RECORD IGNORED'}],
+/* reissue */
+[/^FX(F|Q)((?:\/.+)?)$/,m=>{if(m[2])bad('NOTSIM');const p=pnr(),k=real(p);if(!k.length)bad('NOITIN');const rows=[],mk=[];
+  groups(p).forEach(([ty,a])=>a.forEach(i=>{const o=live(p,i,ty==='INF');if(!o)return;const same=o.cp.length===k.length&&o.cp.every((c,j)=>c.no===k[j].no&&c.cx===k[j].cx&&c.dn===k[j].dn&&c.cls===k[j].cls);if(same)bad('SAME');const q=quote(k,ty),fd=Math.max(0,q.fare-o.fare),ot=o.tax.reduce((s,x)=>s+x[1],0),td=Math.max(0,q.total-q.fare-ot),pen=ty==='INF'?0:penalty(o.cls,'ch');rows.push([i,ty,o,q,fd,td,pen,q.fare<o.fare]);mk.push([i,ty,o,q,fd,td,pen])}));
+  if(!rows.length)bad('NOORIG');const L=rows.flatMap(([i,ty,o,q,fd,td,pen,less])=>[`${i+1}.${o.name}   OLD TKT ${tnum(o)}`,`   OLD FARE ${lp(m2(o.fare),9)}    NEW FARE ${lp(m2(q.fare),9)}`,`   FARE DIFFERENCE       USD ${lp(m2(fd),9)}`,`   TAX DIFFERENCE        USD ${lp(m2(td),9)}`,`   CHANGE FEE (EMD)      USD ${lp(m2(pen),9)}`,`   TO COLLECT            USD ${lp(m2(fd+td+pen),9)}`,...(less?['   NEW FARE IS LOWER - NO AMOUNT RETURNED IN TRAINING']:[])]);
+  if(m[1]==='Q'){dropTst(p);mk.forEach(([i,ty,o,q,fd,td,pen])=>{p.tst.push({...q,nfare:q.fare,ntax:q.tax,fare:fd,tax:td?[['XT',td]]:[],value:q.total,total:fd+td,pax:[i],sid:k.map(s=>s.id),ex:tnum(o)});if(pen)p.tsm.push({kind:'PENF',amt:pen,p:i+1,fp:null})});p.fv=k[0].cx;mod();L.push(p.tsm.some(t=>!t.done)?'REISSUE TST AND PENALTY TSM CREATED':'REISSUE TST CREATED')}else L.push('INFORMATION ONLY - NOTHING STORED');return L.join('\n')}],
+[/^TQM(?:\/M(\d))?$/,m=>{const p=pnr(),a=p.tsm.filter((_,i)=>!m[1]||i===m[1]-1);if(!a.length)bad('NOTSM');return a.map(t=>`TSM ${p.tsm.indexOf(t)+1}   ${t.kind==='PENF'?'PENF CHANGE PENALTY':'XBAG EXCESS BAGGAGE'}   P${t.p}\nVALUE USD ${m2(t.amt)}   FP ${t.fp||'*** MISSING ***'}${t.done?'   *ISSUED*':''}`).join('\n')}],
+[/^TMI(?:\/M([\d,-]+))?\/FP-?(CASH|CHECK|CC[A-Z]{2}\d+\/\d{4})(?:\/ALL)?$/,m=>{const p=pnr();let a=p.tsm.filter(t=>!t.done);if(m[1])a=range(m[1]).map(n=>p.tsm[n-1]||bad('NOTSM'));if(!a.length)bad('NOTSM');a.forEach(t=>t.fp=m[2].slice(0,4));mod();return`TSM UPDATED - FP ${m[2].slice(0,4)}`}],
+[/^FXG(?:\/L(\d+))?$/,m=>{const p=pnr();const a=m[1]?[p.ssr[el(+m[1],'ssr').i]]:p.ssr;const x=a.filter(r=>r.c==='XBAG'&&!r.priced);if(!x.length)bad('NOXBAG');x.forEach(r=>{const n=+(/(\d+)PC/.exec(r.raw)||[0,1])[1];r.priced=true;p.tsm.push({kind:'XBAG',amt:60*n,p:r.p||1,fp:null})});mod();return`SERVICE PRICED - TSM CREATED\nTOTAL USD ${m2(p.tsm.filter(t=>t.kind==='XBAG'&&!t.done).reduce((s,t)=>s+t.amt,0))}`}],
+/* queues */
+[/^QT$/,()=>`QUEUE TOTALS  ${OFFICE}\n`+Object.entries(S.q).map(([k,v])=>`Q ${lp(k,2)}   ${lp(v.length,3)}`).join('\n')],
+[/^QE\/(?:[A-Z0-9]{9}\/)?(\d{1,2})$/,m=>{const p=pnr();if(S.dirty||!p.loc)bad('FINISH');const q=S.q[m[1]]=S.q[m[1]]||[];if(!q.includes(p.loc))q.push(p.loc);return`${p.loc} PLACED ON QUEUE ${m[1]}`}],
+[/^QS(\d{1,2})$/,m=>{if(S.dirty)bad('FINISH');const q=S.q[m[1]];if(!q||!q.length)bad('QEMPTY');S.qm=m[1];return`Q${m[1]}  ${q.length} PNR\n`+open(q[0])}],
+[/^Q(N|D)$/,m=>{if(!S.qm)bad('NOQ');if(S.dirty)bad('FINISH');const q=S.q[S.qm],x=q.shift();if(m[1]==='D')q.push(x);if(!q.length){S.qm=null;S.p=blank();return'QUEUE CYCLE COMPLETE'}return`Q${S.qm}  ${q.length} PNR\n`+open(q[0])}],
+[/^QI$/,()=>{if(!S.qm)bad('NOQ');S.qm=null;S.p=blank();S.dirty=false;return'QUEUE MODE ENDED'}]
+];
+
+function seatOk(s,r,l){return r>=10&&r<=24&&'ABCDEF'.includes(l)&&hash(s.cx+s.no+s.dn+r+l)%10>3}
+function seatMap(s){const L=[`SEAT MAP ${s.cx} ${s.no} ${s.cls} ${f5(s.dn)} ${s.o}${s.d}   ECONOMY`,'      A B C   D E F'];const mine=S.p.st.filter(x=>x.s===s.id).map(x=>x.seat);for(let r=10;r<=24;r++)L.push(`  ${r}  ${[...'ABC'].map(l=>mine.includes(r+l)?'P':seatOk(s,r,l)?'.':'+').join(' ')}   ${[...'DEF'].map(l=>mine.includes(r+l)?'P':seatOk(s,r,l)?'.':'+').join(' ')}`);L.push('. FREE   + TAKEN   P YOUR PASSENGER   A,F WINDOW   C,D AISLE');return L.join('\n')}
+function master(legs,al,biz,n,px){
+  const opts=[];(al?[al]:Object.keys(AL)).forEach(c=>{const per=legs.map(([o,d,dn])=>search(o,d,dn,c).map(x=>{const cs=x.map(f=>best(f,n,biz));return cs.every(Boolean)?x.map((f,i)=>({...f,cls:cs[i]})):null}).filter(Boolean).sort((a,b)=>quote(a,'ADT').total-quote(b,'ADT').total||a[0].abs-b[0].abs)[0]);if(per.every(Boolean)){const segs=per.flat(),tot=Object.entries(px).reduce((s,[t,k])=>s+(k?k*quote(segs,t).total:0),0);opts.push({segs,tot,c})}});
+  if(!opts.length)bad('NOFLT');opts.sort((a,b)=>a.tot-b.tot);opts.splice(6);S.fx={kind:'mp',opts,n};
+  return[`MASTER PRICER - TRAINING   ${n} SEAT${n>1?'S':''}   TOTAL FOR ALL PASSENGERS`,...opts.flatMap((o,i)=>[`${i+1}  USD ${lp(m2(o.tot),9)}  ${AL[o.c][0]}`,...o.segs.map(s=>`     ${s.cx}${lp(s.no,4)} ${s.cls} ${f5(s.dn)} ${s.o}${s.d} ${hm(s.dep)} ${hm(s.arr)}${s.adn>s.dn?'+1':''}`)]),'FXZ1 = BOOK OPTION 1    FXU1 = BOOK AND STORE FARE'].join('\n');
+}
+function help(q){
+  const k=q.replace(/\s.*/,'');if(!k)return'TYPE HE AND AN ENTRY, SUCH AS HE AN, HE NM OR HE FXP';
+  const r=CMDS.filter(c=>c[0].replace(/\s/g,'').startsWith(k));if(!r.length)return`NO HELP PAGE FOR ${k} IN THIS SIMULATOR`;
+  return`HELP ${k}\n`+r.map(c=>`${pad(c[0],30)} ${c[1]}`).join('\n');
+}
+
+/* run one line. Returns [{cmd,text,err}] */
+function run(line){
+  const s=line.trim().toUpperCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');if(!s)return[];
+  const parts=/^DF/.test(s)?[s]:s.split(';').map(x=>x.trim()).filter(Boolean),out=[];
+  for(const c of parts){const r=one(c);out.push(r);if(r.err)break}
+  return out;
+}
+function one(c){
+  const keep=JSON.stringify(S);
+  try{
+    if(!S.on&&!/^(JI|HE)/.test(c))bad('SIGNIN');
+    for(const[re,fn]of C){const m=re.exec(c);if(m)return{cmd:c,text:fn(m)}}
+    const pre=CMDS.some(x=>x[0].replace(/\s/g,'').slice(0,2)===c.slice(0,2));
+    bad(REAL_ONLY.test(c)?'NOTSIM':pre?'FORMAT':'UNKNOWN');
+  }catch(e){if(!e.k){S=JSON.parse(keep);return{cmd:c,text:ERR.FORMAT[0],err:'FORMAT',bug:e}}const w=S.warn;S=JSON.parse(keep);if(e.k==='CONT')S.warn=w;return{cmd:c,text:ERR[e.k][0],err:e.k}}
+}
+/* lessons only: pretend tickets were issued some days ago */
+function ageTickets(n){const l=S.p.loc;Object.values(S.tk).forEach(t=>{if(t.loc===l)t.day-=n});S.sales.forEach(s=>{if(s.loc===l)s.day-=n})}
+
+const D1=f5(today()+30),D2=f5(today()+40),D3=f5(today()+33),TKX=f5(today()+5);
+const kid=y=>f7(today()-Math.round(365.25*y));
+const DOB_CHD=kid(6),DOB_INF=kid(1),EXP=f7(today()+1500);
+const GRP={ses:['Sign in & help','الدخول والمساعدة'],tool:['Codes, time & tools','الرموز والوقت والأدوات'],av:['Availability','الرحلات المتاحة'],sell:['Selling seats','بيع المقاعد'],pnr:['Building the PNR','بناء الحجز'],srv:['Remarks, services & seats','الملاحظات والخدمات والمقاعد'],rt:['Open, change & split','الفتح والتعديل والفصل'],fare:['Fares & Master Pricer','الأسعار والبحث عن الأرخص'],tst:['Pricing & TST','التسعير وTST'],pay:['Payment','الدفع'],tkt:['Ticketing','إصدار التذاكر'],vd:['Sales report & void','تقرير المبيعات والإلغاء'],rf:['Refund','الاسترداد'],ex:['Reissue & EMD','إعادة الإصدار وEMD'],q:['Queues','قوائم العمل']};
+/* [entry, English, Arabic, group] */
+const CMDS=[
+['JI1234AK/SU','Sign in','تسجيل الدخول','ses'],['JO','Sign out','تسجيل الخروج','ses'],['JD','Show your work areas','عرض مناطق العمل','ses'],['HE AN','Help page for an entry','صفحة مساعدة لأمر','ses'],
+['DAC BEY','Decode an airport code','معرفة اسم المطار من رمزه','tool'],['DAN BEIRUT','Find the code of a city','معرفة رمز المدينة من اسمها','tool'],['DNA ME','Decode an airline code','معرفة اسم شركة الطيران من رمزها','tool'],['DD LON','Local time in a city','الوقت المحلي في مدينة','tool'],[`DD${D1}/30`,'Add days to a date','إضافة أيام إلى تاريخ','tool'],['DF 120;45','Calculator: add two numbers','آلة حاسبة: جمع رقمين','tool'],['FQC200USD/EUR','Convert a currency','تحويل عملة','tool'],
+[`AN${D1}BEYCAI`,'Available flights, all airlines','الرحلات المتاحة لكل الشركات','av'],[`AN${D1}BEYCAI/AME`,'Available flights, one airline','الرحلات المتاحة لشركة واحدة','av'],[`AN${D1}BEYCAI/CY`,'Available flights, one class only','الرحلات المتاحة بدرجة واحدة فقط','av'],[`AN${D1}BEYCAI*${D2}`,'Outbound and return flights on one screen','رحلات الذهاب والعودة في شاشة واحدة','av'],[`SN${D1}BEYCAI`,'Schedule without seat numbers','جدول الرحلات بدون عدد المقاعد','av'],[`TN${D1}BEYCAI`,'Timetable for a week','جدول الرحلات لأسبوع','av'],['MD','Move down to more flights','النزول لمزيد من الرحلات','av'],['MU','Move back up','الرجوع للأعلى','av'],['AC1','Same search, one day later','نفس البحث بعد يوم','av'],['AC-1','Same search, one day earlier','نفس البحث قبل يوم','av'],['ACR10','Return flights 10 days later','رحلات العودة بعد 10 أيام','av'],
+['SS1Y1','Sell 1 seat in class Y from line 1','بيع مقعد واحد درجة Y من السطر 1','sell'],['SS2M1','Sell 2 seats in class M from line 1','بيع مقعدين درجة M من السطر 1','sell'],['SS1M1*11','Sell outbound line 1 and return line 11','بيع الذهاب من السطر 1 والعودة من السطر 11','sell'],['SS1V1/PE','Join the waitlist from line 1','الانضمام لقائمة الانتظار من السطر 1','sell'],['SI ARNK','Add a surface segment, travelled without a flight','إضافة جزء أرضي بدون رحلة','sell'],['SBY2','Change the flight on line 2 to class Y','تغيير رحلة السطر 2 إلى درجة Y','sell'],[`SB${D3}2`,'Change the date of the flight on line 2','تغيير تاريخ رحلة السطر 2','sell'],
+['NM1KHOURY/SAMI MR','Add an adult','إضافة مسافر بالغ','pnr'],['NM2KHOURY/SAMI MR/LINA MRS','Add two adults with the same family name','إضافة بالغين بنفس اسم العائلة','pnr'],[`NM1KHOURY/JAD(CHD/${DOB_CHD})`,'Add a child with date of birth','إضافة طفل مع تاريخ الميلاد','pnr'],[`NM1KHOURY/LINA MRS(INF/MAYA/${DOB_INF})`,'Add an adult with an infant','إضافة بالغ معه رضيع','pnr'],['APM-96170000000','Passenger’s mobile number','رقم جوال المسافر','pnr'],['APE-SAMI@EXAMPLE.COM','Passenger’s email','بريد المسافر الإلكتروني','pnr'],['AP','Office contact','رقم المكتب','pnr'],['TKTL','Ticketing arrangement, ticket to be issued later','ترتيب إصدار التذكرة لاحقًا','pnr'],[`TKXL${TKX}/1500`,'Cancel automatically if not ticketed by a time','إلغاء تلقائي إذا لم تصدر التذكرة قبل موعد','pnr'],['TKOK','Ticketing arrangement OK','ترتيب الإصدار OK','pnr'],['RFP','Received from the passenger','التعديل بطلب المسافر','pnr'],['ER','Save and show the booking again','حفظ الحجز وعرضه مرة أخرى','pnr'],['ET','Save and close the booking','حفظ الحجز وإغلاقه','pnr'],['IG','Ignore and leave the booking','تجاهل التغييرات والخروج من الحجز','pnr'],['IR','Ignore changes and show the saved booking','تجاهل التغييرات وعرض الحجز المحفوظ','pnr'],
+['RM PAX WANTS AISLE','General remark','ملاحظة عامة','srv'],['RC PRIVATE NOTE','Confidential remark for your office','ملاحظة سرية لمكتبك','srv'],['RIR HAVE A NICE TRIP','Remark printed on the itinerary','ملاحظة تظهر على خط السير','srv'],['OS YY PAX VIP','Message to the airlines (OSI)','رسالة لشركات الطيران OSI','srv'],['SR VGML/P1','Vegetarian meal for passenger 1','وجبة نباتية للمسافر 1','srv'],['SR WCHR/P1','Wheelchair for passenger 1','كرسي متحرك للمسافر 1','srv'],[`SR DOCS YY HK1-P-LBN-LR1234567-LBN-05JUN80-M-${EXP}-KHOURY-SAMI/P1`,'Passport details','بيانات جواز السفر','srv'],['FFNME-123456789/P1','Frequent flyer number','رقم المسافر الدائم','srv'],['SM2','Seat map of the flight on line 2','خريطة مقاعد رحلة السطر 2','srv'],['ST/12A/P1/S2','Request seat 12A','طلب المقعد 12A','srv'],['ST/A','Request any aisle seat','طلب أي مقعد على الممر','srv'],['SX','Cancel the seat requests','إلغاء طلبات المقاعد','srv'],
+['RT','Show the open booking again','عرض الحجز المفتوح مرة أخرى','rt'],['RT/KHOURY','Find a booking by family name','البحث عن حجز باسم العائلة','rt'],['RTA','Show flights only','عرض الرحلات فقط','rt'],['RTN','Show names only','عرض الأسماء فقط','rt'],['RH','Show the booking history','عرض سجل الحجز','rt'],['XE3','Cancel line 3','إلغاء السطر 3','rt'],['XI','Cancel all flights','إلغاء كل الرحلات','rt'],['SP1','Split passenger 1 into a new booking','فصل المسافر 1 في حجز جديد','rt'],['EF','File the new booking after a split','حفظ الحجز الجديد بعد الفصل','rt'],['RRI','Copy the flights to a new booking','نسخ الرحلات إلى حجز جديد','rt'],['RRP','Copy the passengers to a new booking','نسخ المسافرين إلى حجز جديد','rt'],
+['FQDBEYCAI/AME','Fares for a route and airline','أسعار خط سير مع شركة طيران','fare'],['FQN2*PE','Penalty rules of fare line 2','شروط الغرامات لسعر السطر 2','fare'],[`FXDBEY/D${D1}CAI/D${D2}BEY`,'Cheapest round trips on any airline','أرخص رحلات ذهاب وعودة لكل الشركات','fare'],[`FXDBEY/D${D1}CAI/D${D2}BEY//PAX/2/RCH/1/INF/1`,'Cheapest options for a family','أرخص الخيارات لعائلة','fare'],['FXZ1','Book option 1 without storing the fare','حجز الخيار 1 بدون حفظ السعر','fare'],['FXU1','Book option 1 and store the fare','حجز الخيار 1 وحفظ السعر','fare'],
+['FXX','Price for information only','تسعير للمعلومات فقط','tst'],['FXP','Price the booked class and store it (TST)','تسعير الدرجة المحجوزة وحفظها في TST','tst'],['FXA','List lower available fares','عرض أسعار أقل متاحة','tst'],['FXB','Rebook the lowest available class and store it','إعادة الحجز بأقل درجة متاحة وحفظ السعر','tst'],['FXR','Rebook the lowest available class, information only','إعادة الحجز بأقل درجة متاحة دون حفظ السعر','tst'],['TQT','Show the stored fare (TST)','عرض السعر المحفوظ TST','tst'],['TTE/ALL','Delete all stored fares','حذف كل الأسعار المحفوظة','tst'],
+['FPCASH','Payment in cash','الدفع نقدًا','pay'],['FPCCVI4444333322221111/1228','Payment by card (test number)','الدفع ببطاقة (رقم تجريبي)','pay'],['FM0','Commission of 0%','عمولة 0%','pay'],['FM7','Commission of 7%','عمولة 7%','pay'],['FVME','Set the validating carrier','تحديد الشركة المصدرة للتذكرة','pay'],
+['TTP','Issue all tickets','إصدار كل التذاكر','tkt'],['TTP/P1','Issue the ticket of passenger 1','إصدار تذكرة المسافر 1','tkt'],['TTP/INF','Issue infant tickets only','إصدار تذاكر الرضّع فقط','tkt'],['TWD','Show the e-ticket and its coupon status','عرض التذكرة الإلكترونية وحالة الكوبونات','tkt'],['ITR/COPY','Print the ticket receipts again','إعادة طباعة إيصالات التذاكر','tkt'],['IEP','Print the itinerary without prices','طباعة خط السير بدون أسعار','tkt'],
+['TJQ','Today’s sales report','تقرير مبيعات اليوم','vd'],['TJQ/QTC-CANX','Voided documents only','الوثائق الملغاة فقط','vd'],['TJD','Daily totals to remit','إجمالي اليوم المطلوب تسديده','vd'],['TRDC/TK-2400000100','Void by ticket number','إلغاء برقم التذكرة','vd'],['TWX/L6','Void by PNR line number','إلغاء برقم السطر في الحجز','vd'],
+['TRF076-2400000100/ATC','Open an automated refund','فتح استرداد آلي','rf'],['TRFU/CP50A','Change the cancellation fee to 50','تغيير غرامة الإلغاء إلى 50','rf'],['TRFU/U100','Enter a used fare of 100','إدخال سعر مستخدم بقيمة 100','rf'],['TRFU/TX1','Remove tax number 1','حذف الضريبة رقم 1','rf'],['TRFP','Process the refund','تنفيذ الاسترداد','rf'],
+['FXF','Show the reissue difference, information only','عرض فرق إعادة الإصدار للمعلومات فقط','ex'],['FXQ','Store the reissue fare and penalty','حفظ سعر إعادة الإصدار والغرامة','ex'],['TMI/FP-CASH','Cash payment for the EMD','الدفع نقدًا لوثيقة EMD','ex'],['FPO/CASH+/CASH','Old and new payment, both cash','الدفع القديم والجديد نقدًا','ex'],['TTP/TTM','Issue the ticket and EMD together','إصدار التذكرة وEMD معًا','ex'],['TTP/ETRV/L9/S2/E1','Revalidate a coupon without a new ticket','إعادة تفعيل كوبون بدون تذكرة جديدة','ex'],['SR XBAG-TTL23KG1PC/S2/P1','Request an extra bag','طلب حقيبة إضافية','ex'],['FXG','Price a paid service','تسعير خدمة مدفوعة','ex'],['TQM','Show the stored fee (TSM)','عرض الرسوم المحفوظة TSM','ex'],['TTM','Issue the EMD','إصدار وثيقة EMD','ex'],
+['QT','Count the bookings in your queues','عدد الحجوزات في قوائم العمل','q'],['QE/8','Put the open booking on queue 8','وضع الحجز المفتوح في القائمة 8','q'],['QS8','Start working queue 8','بدء العمل على القائمة 8','q'],['QN','Done with this booking, next one','إنهاء هذا الحجز والانتقال للتالي','q'],['QD','Keep this booking for later, next one','تأجيل هذا الحجز والانتقال للتالي','q'],['QI','Leave queue mode','الخروج من القائمة','q']
+];
+
+const ln=(t,k=0)=>{const a=elems().map((e,i)=>e.t===t?i+1:0).filter(Boolean);return a[k]||'?'};
+const lastT=()=>{const f=S.p.fa[S.p.fa.length-1];return f&&S.tk[f.no]};
+const BOOK=[`AN${D1}BEYCAI/AME`,'SS1M1','NM1KHOURY/SAMI MR','APM-96170000000','TKTL','RFP','ER'];
+const TICKET=[...BOOK,'FXP','FPCASH','FM0','RFP','ER','TTP'];
+const PAIR=[`AN${D1}BEYCAI/AME`,'SS2M1','NM2KHOURY/SAMI MR/LINA MRS','APM-96170000000','TKTL','RFP','ER'];
+/* step: [example or function, what it does EN, AR, pattern that completes the step] */
+const LESSONS=[
+{id:'start',t:['Sign in and get help','الدخول والمساعدة'],setup:['!OUT'],s:[
+['JI1234AK/SU','Sign in. 1234 is the agent number, AK the initials, SU the duty code.','سجّل الدخول. 1234 رقم الموظف، وAK الحروف الأولى من اسمه، وSU رمز الصلاحية.',/^JI/],
+['JD','See your work areas. Each area can hold a separate booking.','اعرض مناطق العمل. كل منطقة يمكن أن تحمل حجزًا مستقلًا.',/^JD/],
+['HE AN','Forgot an entry? HE and its first letters open the help page.','نسيت أمرًا؟ اكتب HE مع أول حروفه لفتح صفحة المساعدة.',/^HE ?./]]},
+{id:'codes',t:['Codes, time and tools','الرموز والوقت والأدوات'],setup:[],s:[
+['DAN BEIRUT','Find the 3-letter code of a city.','اعرف رمز المدينة المكوّن من ثلاثة حروف.',/^DAN/],['DAC HRG','Do the opposite: see which airport a code belongs to.','اعكس العملية: اعرف المطار من رمزه.',/^DAC/],['DNA ME','See the airline’s name and its 3-digit ticket prefix.','اعرف اسم شركة الطيران ورقمها الذي تبدأ به التذكرة.',/^DNA/],['DD LON','Check the local time before you call a customer abroad.','اعرف الوقت المحلي قبل الاتصال بعميل في بلد آخر.',/^DD ?[A-Z]/],[`DD${D1}/30`,'Count 30 days from a date.','احسب 30 يومًا من تاريخ معيّن.',/^DD.*\//],['DF 120;45','Quick sum. The semicolon means plus.','جمع سريع. الفاصلة المنقوطة تعني زائد.',/^DF/],['FQC200USD/EUR','Convert money. Rates here are for training only.','حوّل العملات. الأسعار هنا للتدريب فقط.',/^FQC/]]},
+{id:'search',t:['Search for flights','البحث عن الرحلات'],setup:[],s:[
+[`AN${D1}BEYCAI`,'Search Beirut to Cairo. The number after each class letter is the seats left, up to 9.','ابحث من بيروت إلى القاهرة. الرقم بعد كل حرف درجة هو المقاعد المتاحة، والحد الأقصى 9.',/^AN\w{11}$/],['MD','See more flights. MU takes you back up.','اعرض المزيد من الرحلات. الأمر MU يرجعك للأعلى.',/^MD/],['AC1','Same search, next day.','نفس البحث لليوم التالي.',/^AC1$/],['ACR10','Now the return, 10 days later.','الآن رحلة العودة بعد 10 أيام.',/^ACR/],[`AN${D1}BEYCAI/AME`,'Show one airline only. /A means airline.','اعرض شركة واحدة فقط. /A تعني شركة الطيران.',/^AN.*\/A/],[`AN${D1}BEYCAI*${D2}`,'Show outbound and return together. Return lines start at 11.','اعرض الذهاب والعودة معًا. أسطر العودة تبدأ من 11.',/^AN.*\*/]]},
+{id:'sell',t:['Sell seats','بيع المقاعد'],setup:[`AN${D1}BEYCAI/AME*${D2}`],s:[
+['SS1M1','Sell 1 seat, class M, line 1. HK in the answer means confirmed.','بِع مقعدًا واحدًا، درجة M، من السطر 1. HK في الرد تعني مؤكد.',/^SS1[A-Z]1$/],['SS1M11','Sell the return from line 11.','بِع العودة من السطر 11.',/^SS1[A-Z]11$/],[()=>`SBY${ln('sg')}`,'Change the first flight to class Y.','غيّر الرحلة الأولى إلى درجة Y.',/^SB[A-Z]/],[()=>`XE${ln('sg',1)}`,'Cancel the second flight by its line number.','ألغِ الرحلة الثانية برقم سطرها.',/^XE/],['IG','Leave without saving. Nothing is kept.','اخرج بدون حفظ. لن يبقى شيء.',/^IG/]]},
+{id:'pnr',t:['Build a complete booking','بناء حجز كامل'],setup:[],s:[
+[`AN${D1}BEYDXB`,'Every booking needs 5 things: flights, names, contact, ticketing, and who asked. Start with flights.','كل حجز يحتاج 5 أشياء: الرحلات، الأسماء، الاتصال، ترتيب الإصدار، ومن طلب. ابدأ بالرحلات.',/^AN/],['SS1M1','1. Flight: sell one seat.','1. الرحلة: بِع مقعدًا واحدًا.',/^SS/],['NM1KHOURY/SAMI MR','2. Name: family name first, then first name and title.','2. الاسم: العائلة أولًا ثم الاسم الأول واللقب.',/^NM/],['APM-96170000000','3. Contact: the mobile with country code, digits only.','3. الاتصال: الجوال مع رمز البلد، أرقام فقط.',/^AP/],[`TKXL${TKX}/1500`,'4. Ticketing: cancel automatically if not ticketed by this time.','4. الإصدار: إلغاء تلقائي إذا لم تصدر التذكرة قبل هذا الموعد.',/^TK/],['RFP','5. Received from: P means the passenger.','5. من طلب: P تعني المسافر.',/^RF/],['ER','Save. You get a 6-character record locator at the top right. In real Amadeus a warning may ask you to send ER twice.','احفظ. يظهر رقم الحجز من 6 رموز أعلى اليمين. في أماديوس الحقيقي قد يظهر تحذير يطلب إرسال ER مرتين.',/^E[RT]/]]},
+{id:'family',t:['Family: child and infant','عائلة مع طفل ورضيع'],setup:[],s:[
+[`AN${D1}BEYCAI/AME`,'A couple, a child and a baby. How many seats do they need?','زوجان وطفل ورضيع. كم مقعدًا يحتاجون؟',/^AN/],['SS3M1','Three seats. The infant has no seat.','ثلاثة مقاعد. الرضيع ليس له مقعد.',/^SS3/],['NM1KHOURY/SAMI MR','The father.','الأب.',/^NM1/],[`NM1KHOURY/LINA MRS(INF/MAYA/${DOB_INF})`,'The mother with the baby. The infant goes in brackets after the adult.','الأم مع الرضيع. يُكتب الرضيع بين قوسين بعد البالغ.',/^NM.*INF/],[`NM1KHOURY/JAD(CHD/${DOB_CHD})`,'The child, aged 2 to 11, with date of birth.','الطفل من سنتين إلى 11 سنة مع تاريخ الميلاد.',/^NM.*CHD/],['APM-96170000000;TKTL;RFP;ER','Send several entries together with a semicolon between them.','أرسل عدة أوامر معًا مع فاصلة منقوطة بينها.',/^ER/]]},
+{id:'services',t:['Remarks, meals, passport, seats','الملاحظات والوجبات والجواز والمقاعد'],setup:BOOK,s:[
+['RM PAX WANTS AISLE','A note for your office. The airline doesn’t act on it.','ملاحظة لمكتبك. شركة الطيران لا تنفذها.',/^RM/],['SR VGML/P1','A request the airline must answer: vegetarian meal.','طلب يجب أن ترد عليه شركة الطيران: وجبة نباتية.',/^SR ?VGML/],['SR WCHR/P1','Wheelchair to the aircraft door. WCHS can’t climb stairs, WCHC can’t walk.','كرسي متحرك حتى باب الطائرة. WCHS لا يصعد الدرج، وWCHC لا يستطيع المشي.',/^SR ?WCH/],[`SR DOCS YY HK1-P-LBN-LR1234567-LBN-05JUN80-M-${EXP}-KHOURY-SAMI/P1`,'Passport: issuing country, number, nationality, birth date, gender, expiry, names.','الجواز: بلد الإصدار، الرقم، الجنسية، تاريخ الميلاد، الجنس، الانتهاء، الأسماء.',/^SR ?DOCS/],[()=>`SM${ln('sg')}`,'Open the seat map. A dot is free, a plus is taken.','افتح خريطة المقاعد. النقطة متاح، وعلامة + محجوز.',/^SM/],['ST/A','Ask for any aisle seat. ST/W is a window.','اطلب أي مقعد على الممر. ST/W للنافذة.',/^ST/],['RFP;ER','Save, or everything is lost.','احفظ وإلا ضاع كل شيء.',/^ER/]]},
+{id:'change',t:['Open, change and cancel','الفتح والتعديل والإلغاء'],setup:[...BOOK,'IG'],s:[
+['RT/KHOURY','Find the booking by family name. If you get a list, type RT1.','ابحث عن الحجز باسم العائلة. إذا ظهرت قائمة اكتب RT1.',/^RT/],['RH','See who did what, and when.','اعرف من فعل ماذا ومتى.',/^RH/],[()=>`SB${D3}${ln('sg')}`,'Move the flight to another date. Same flight number and class.','انقل الرحلة إلى تاريخ آخر بنفس الرقم والدرجة.',/^SB/],['IR','Changed your mind? This brings back the saved version.','غيّرت رأيك؟ هذا يعيد النسخة المحفوظة.',/^IR/],['XI','Cancel all the flights.','ألغِ كل الرحلات.',/^XI/],['IG','Leave without saving, so the booking stays active.','اخرج بدون حفظ ليبقى الحجز فعّالًا.',/^IG/]]},
+{id:'split',t:['Split a booking','فصل الحجز'],setup:PAIR,s:[
+['RTN','Two passengers, but only Sami wants to change. Check the numbers first.','مسافران، لكن سامي فقط يريد التغيير. تأكد من الأرقام أولًا.',/^RTN/],['SP1','Split passenger 1.','افصل المسافر 1.',/^SP/],['RFP;EF','File Sami’s new booking.','احفظ حجز سامي الجديد.',/^EF/],['RFP;ER','Save the original booking for Lina.','احفظ الحجز الأصلي لـ لينا.',/^ER/],['RT/KHOURY','You now have two bookings with the same family name.','لديك الآن حجزان بنفس اسم العائلة.',/^RT\//]]},
+{id:'fares',t:['Fares and penalty rules','الأسعار وشروط الغرامات'],setup:[],s:[
+['FQDBEYCAI/AME','List the fares. B is the booking class, CHG the change fee.','اعرض الأسعار. B درجة الحجز، وCHG رسوم التغيير.',/^FQD/],['FQN1*PE','Read the penalties of the cheapest fare. Do this before you promise anything to a customer.','اقرأ غرامات أرخص سعر. افعل ذلك قبل أن تعد العميل بشيء.',/^FQN.*PE/],['FQN8//PE','Change penalty only, for a higher fare.','غرامة التغيير فقط لسعر أعلى.',/^FQN ?[5-9]|^FQN1\d/]]},
+{id:'master',t:['Find the cheapest trip','البحث عن أرخص رحلة'],setup:[],s:[
+[`FXDBEY/D${D1}CAI/D${D2}BEY`,'Cheapest round trips on all airlines. Each D is a date, followed by the destination.','أرخص رحلات ذهاب وعودة لكل الشركات. كل D بعدها التاريخ ثم الوجهة.',/^FXD/],[`FXDBEY/D${D1}CAI/D${D2}BEY//AME`,'The same for one airline.','نفس البحث لشركة واحدة.',/^FXD.*\/\/A/],['NM1KHOURY/SAMI MR','Enter the name first, so you can store the fare.','أدخل الاسم أولًا حتى تستطيع حفظ السعر.',/^NM/],['FXU1','Book option 1 and store the fare. FXZ1 books without storing.','احجز الخيار 1 واحفظ السعر. FXZ1 يحجز بدون حفظ.',/^FXU/],['TQT','Check the stored fare.','تأكد من السعر المحفوظ.',/^TQT/]]},
+{id:'price',t:['Price the booking (TST)','تسعير الحجز وTST'],setup:BOOK,s:[
+['FXX','Price for information only.','تسعير للمعلومات فقط.',/^FXX/],['FXA','Is there a cheaper class with seats?','هل توجد درجة أرخص فيها مقاعد؟',/^FXA/],['FXP','Price what is booked and store it. The stored fare is called a TST.','سعّر الدرجة المحجوزة واحفظ السعر. السعر المحفوظ يسمى TST.',/^FXP/],['TQT','Read the TST: fare, taxes and total.','اقرأ TST: السعر والضرائب والإجمالي.',/^TQT/],['TTE/ALL','Delete the stored fare.','احذف السعر المحفوظ.',/^TTE/],['FXB','Rebook the lowest available class and store that fare.','أعد الحجز بأقل درجة متاحة واحفظ سعرها.',/^FXB/],['RFP;ER','Save.','احفظ.',/^ER/]]},
+{id:'ticket',t:['Issue the ticket','إصدار التذكرة'],setup:BOOK,s:[
+['FXP','No stored fare, no ticket.','بدون سعر محفوظ لا توجد تذكرة.',/^FX[PB]/],['FPCASH','Form of payment.','طريقة الدفع.',/^FP/],['FM0','Agent commission.','عمولة الوكيل.',/^FM/],['RFP;ER','Save before issuing.','احفظ قبل الإصدار.',/^ER/],['TTP','Issue. Check name, date and route first, because this costs money in real life.','أصدر التذكرة. راجع الاسم والتاريخ وخط السير أولًا، لأنها في الواقع تكلّف مالًا.',/^TTP/],['TWD','Open the e-ticket. The last letter is the status: O means open.','افتح التذكرة الإلكترونية. الحرف الأخير هو الحالة: O تعني مفتوحة.',/^TWD/],['ITR-EML-SAMI@EXAMPLE.COM','Email the receipt. Nothing is really sent.','أرسل الإيصال بالبريد. لا يُرسل شيء فعليًا.',/^ITR/]]},
+{id:'void',t:['Void on the same day','الإلغاء في نفس اليوم VOID'],setup:TICKET,s:[
+['TJQ','Today’s sales report. TKTT is a sale.','تقرير مبيعات اليوم. TKTT تعني عملية بيع.',/^TJQ/],[()=>`TRDC/TK-${(lastT()||{no:'...'}).no}`,'Void the ticket. Only possible on the day of issue.','ألغِ التذكرة. ممكن في يوم الإصدار فقط.',/^TRDC|^TWX/],['TWD','The status is now V.','الحالة الآن V.',/^TWD/],['TJQ/QTC-CANX','The report shows it as CANX.','يظهر في التقرير CANX.',/^TJQ.*CANX/],['XI','The seats are still booked! Cancel the flights too.','المقاعد ما زالت محجوزة! ألغِ الرحلات أيضًا.',/^XI/],['RFP;ER','Save.','احفظ.',/^ER/]]},
+{id:'refund',t:['Refund a ticket','استرداد التذكرة'],setup:[...TICKET,'!AGE 5'],s:[
+['TWD','Issued 5 days ago, so it can’t be voided. The status must be O.','صدرت قبل 5 أيام، فلا يمكن إلغاؤها VOID. يجب أن تكون الحالة O.',/^TWD/],['XI;RFP;ER','Cancel the flights first, so the airline doesn’t count a no-show.','ألغِ الرحلات أولًا حتى لا تحسبها الشركة تخلفًا عن السفر.',/^ER/],[()=>{const t=lastT();return t?`TRF${tnum(t)}/ATC`:'TRF'},'Open the automated refund and check every amount.','افتح الاسترداد الآلي وراجع كل مبلغ.',/^TRF\/?\d/],['TRFU/CP50A','Correct the cancellation fee to 50, only for practice. A means amount.','عدّل غرامة الإلغاء إلى 50، للتدريب فقط. A تعني مبلغًا.',/^TRFU/],['TRFP','Process the refund. It can’t be undone.','نفّذ الاسترداد. لا يمكن التراجع عنه.',/^TRFP/],['TWD','The status is now R.','الحالة الآن R.',/^TWD/]]},
+{id:'reissue',t:['Change a ticketed flight (reissue)','تغيير رحلة صدرت تذكرتها'],setup:[...TICKET,'!AGE 5'],s:[
+[()=>`XE${ln('sg')}`,'The customer wants a later date. Cancel the old flight.','العميل يريد تاريخًا لاحقًا. ألغِ الرحلة القديمة.',/^XE/],[`AN${D2}BEYCAI/AME`,'Search the new date.','ابحث عن التاريخ الجديد.',/^AN/],['SS1B1','Sell class B. It’s higher than M, so there will be a difference.','بِع درجة B. هي أعلى من M، لذلك سيكون هناك فرق.',/^SS/],['FXF','See what the customer pays. Information only.','اعرف ما سيدفعه العميل. للمعلومات فقط.',/^FXF/],['FXQ','Store the new fare and the change fee.','احفظ السعر الجديد ورسوم التغيير.',/^FXQ/],['TMI/FP-CASH','Payment for the change fee. It goes on a separate document, the EMD.','طريقة دفع رسوم التغيير. تصدر في وثيقة منفصلة اسمها EMD.',/^TMI/],[()=>`XE${ln('fp')}`,'Delete the old payment line.','احذف سطر الدفع القديم.',/^XE/],['FPO/CASH+/CASH','Enter the old payment, then the new one.','أدخل الدفع القديم ثم الجديد.',/^FP ?O/],['RFP;ER','Save.','احفظ.',/^ER/],['TTP/TTM','Issue the new ticket and the EMD. The old ticket becomes E, exchanged.','أصدر التذكرة الجديدة وEMD. التذكرة القديمة تصبح E أي مستبدلة.',/^TTP/]]},
+{id:'bag',t:['Sell an extra bag (EMD)','بيع حقيبة إضافية EMD'],setup:TICKET,s:[
+[()=>`SR XBAG-TTL23KG1PC/S${ln('sg')}/P1`,'Request one extra bag of 23 kg.','اطلب حقيبة إضافية وزنها 23 كغ.',/^SR ?XBAG/],['FXG','Price it. The stored fee is called a TSM.','سعّرها. الرسوم المحفوظة تسمى TSM.',/^FXG/],['TMI/FP-CASH','Form of payment for the EMD.','طريقة دفع EMD.',/^TMI/],['RFP;ER','Save.','احفظ.',/^ER/],['TTM','Issue the EMD.','أصدر EMD.',/^TTM/]]},
+{id:'queue',t:['Work with queues','العمل على القوائم'],setup:BOOK,s:[
+['QE/8','Put this booking on queue 8 to follow up later.','ضع هذا الحجز في القائمة 8 للمتابعة لاحقًا.',/^QE/],['QT','Count what is waiting.','اعرف عدد الحجوزات المنتظرة.',/^QT/],['QS8','Start the queue. The first booking opens.','ابدأ القائمة. يُفتح أول حجز.',/^QS/],['QD','Not finished? Keep it and go to the next.','لم تنتهِ؟ احتفظ به وانتقل للتالي.',/^QD/],['QN','Finished? Remove it and go to the next.','انتهيت؟ أزله وانتقل للتالي.',/^QN/]]}
+];
+
+const saved=f=>Object.values(S.db).some(f),act=p=>real(p).filter(s=>s.st==='HK');
+const MISSIONS=[
+{id:'m1',t:['One-way to Dubai','ذهاب فقط إلى دبي'],d:['Rami Haddad (MR) wants to fly from Beirut to Dubai in class M, one way. Save the booking with an automatic cancellation time limit.','رامي حداد (MR) يريد السفر من بيروت إلى دبي بدرجة M ذهاب فقط. احفظ الحجز مع مهلة إلغاء تلقائي.'],h:['Order: AN, SS, NM, APM, TKXL, RFP, ER. Write the name as HADDAD/RAMI.','الترتيب: AN ثم SS ثم NM ثم APM ثم TKXL ثم RFP ثم ER. اكتب الاسم HADDAD/RAMI.'],setup:[],ok:()=>saved(p=>p.names.length===1&&p.names[0].last==='HADDAD'&&p.names[0].first==='RAMI'&&act(p).length&&act(p)[0].o==='BEY'&&act(p)[act(p).length-1].d==='DXB'&&act(p).every(s=>s.cls==='M')&&/^TK XL/.test(p.tk||'')),
+ sol:[`AN${D1}BEYDXB/AME`,'SS1M1','NM1HADDAD/RAMI MR','APM-96170000001',`TKXL${TKX}/1500`,'RFP','ER']},
+{id:'m2',t:['Family to Cairo','عائلة إلى القاهرة'],d:['The Nassar family: 2 adults, 1 child and 1 infant. Beirut to Cairo and back, 10 days apart. Save the booking with the fare stored for everyone.','عائلة نصار: بالغان وطفل ورضيع. من بيروت إلى القاهرة والعودة بعد 10 أيام. احفظ الحجز مع سعر محفوظ للجميع.'],h:['Sell 3 seats, not 4. One FXP prices all three passenger types.','بِع 3 مقاعد وليس 4. أمر FXP واحد يسعّر الأنواع الثلاثة.'],setup:[],ok:()=>saved(p=>p.names.length===3&&p.names.every(n=>n.last==='NASSAR')&&p.names.some(n=>n.type==='CHD')&&p.names.some(n=>n.inf)&&p.tst.length===3&&act(p).length>1&&act(p)[0].o==='BEY'&&act(p).some(s=>s.d==='CAI')&&act(p)[act(p).length-1].d==='BEY'&&(d=>d===10)(act(p).find(s=>s.o==='CAI').dn-act(p)[0].dn)),
+ sol:[`AN${D1}BEYCAI/AME*${D2}`,'SS3M1*11','NM1NASSAR/OMAR MR',`NM1NASSAR/HALA MRS(INF/SARA/${DOB_INF})`,`NM1NASSAR/ZIAD(CHD/${DOB_CHD})`,'APM-96170000002','TKTL','FXP','RFP','ER']},
+{id:'m3',t:['Wrong name!','الاسم خطأ!'],d:['You issued a ticket 5 minutes ago and the customer says the name is wrong. Void the ticket and cancel the flight, then save.','أصدرت تذكرة قبل 5 دقائق والعميل يقول إن الاسم خطأ. ألغِ التذكرة VOID وألغِ الرحلة ثم احفظ.'],h:['The ticket number is on the FA line. Voiding doesn’t release the seat.','رقم التذكرة في سطر FA. إلغاء التذكرة لا يلغي المقعد.'],setup:TICKET,ok:()=>{const p=S.db[S.mloc];return p&&p.fa.length&&S.tk[p.fa[0].no].cp.every(c=>c.st==='V')&&!act(p).length},
+ sol:['TWX','XI','RFP','ER']},
+{id:'m4',t:['Customer wants a refund','العميل يريد استرداد المبلغ'],d:['The open ticket was issued 5 days ago. The customer isn’t travelling. Cancel the flight and refund the ticket with the correct fee.','التذكرة المفتوحة صدرت قبل 5 أيام والعميل لن يسافر. ألغِ الرحلة واسترد قيمة التذكرة بالغرامة الصحيحة.'],h:['XI, RFP, ER first. Then TRF, the number and /ATC. Check, then TRFP.','أولًا XI ثم RFP ثم ER. بعدها TRF مع الرقم و/ATC. راجع ثم TRFP.'],setup:[...TICKET,'!AGE 5'],ok:()=>{const p=S.db[S.mloc];const t=p&&p.fa.length&&S.tk[p.fa[0].no];const s=t&&S.sales.find(x=>x.no===t.no&&x.kind==='RFND');return!!s&&!act(p).length&&Math.abs(s.amt-(t.total-Math.min(75,t.fare)))<.01},
+ sol:['XI','RFP','ER',()=>`TRF${tnum(lastT())}/ATC`,'TRFP']},
+{id:'m5',t:['Travel 10 days later','السفر بعد 10 أيام'],d:[`The open ticket is for ${D1}. The customer now wants ${D2}, same route and airline, in class M. Reissue the ticket and collect the change fee.`,`التذكرة المفتوحة بتاريخ ${D1}. العميل يريد الآن ${D2} بنفس خط السير والشركة وبدرجة M. أعد إصدار التذكرة وحصّل رسوم التغيير.`],h:['Same class means no fare difference, so FPO/CASH is enough. The fee still needs TMI/FP-CASH.','نفس الدرجة تعني لا فرق في السعر، لذلك يكفي FPO/CASH. لكن الرسوم تحتاج TMI/FP-CASH.'],setup:[...TICKET,'!AGE 5'],ok:()=>{const p=S.db[S.mloc];if(!p||p.fa.length<2||!p.emd.length)return false;const t=S.tk[p.fa[p.fa.length-1].no];return!!t.old&&t.cp[0].st==='O'&&f5(t.cp[0].dn)===D2&&t.cp[0].cls==='M'},
+ sol:[()=>`XE${ln('sg')}`,`AN${D2}BEYCAI/AME`,'SS1M1','FXQ','TMI/FP-CASH',()=>`XE${ln('fp')}`,'FPO/CASH','RFP','ER','TTP/TTM']},
+{id:'m6',t:['Only one wants to change','واحد فقط يريد التغيير'],d:[`Sami and Lina Khoury travel together on ${D1}. Only Lina wants to fly on ${D2}. Keep Sami’s flight as it is and save both bookings.`,`سامي ولينا خوري مسافران معًا بتاريخ ${D1}. لينا فقط تريد السفر بتاريخ ${D2}. أبقِ رحلة سامي كما هي واحفظ الحجزين.`],h:['Split passenger 2, file with EF, save the original, then open Lina’s booking and change the date.','افصل المسافر 2، احفظ بالأمر EF، احفظ الأصلي، ثم افتح حجز لينا وغيّر التاريخ.'],setup:PAIR,ok:()=>{const p=S.db[S.mloc];return!!p&&p.names.length===1&&p.names[0].first==='SAMI'&&act(p).length===1&&f5(act(p)[0].dn)===D1&&p.sp.some(x=>{const q=S.db[x.split('-')[1]];return q&&q.names.length===1&&q.names[0].first==='LINA'&&act(q).length===1&&f5(act(q)[0].dn)===D2})},
+ sol:['SP2','RFP','EF','RFP','ER',()=>'RT'+S.p.sp[0].split('-')[1],()=>`SB${D2}${ln('sg')}`,'RFP','ER']}
+];
+/* prepare a lesson or mission. Bookings of the sample family KHOURY are replaced, the user's own stay saved. */
+function prepare(list){
+  S.p=blank();S.dirty=false;S.par=null;S.qm=null;S.on=true;S.av=null;S.fx=null;S.rf=null;S.warn=false;S.list=null;
+  Object.keys(S.db).forEach(k=>{if(S.db[k].names[0]&&S.db[k].names[0].last==='KHOURY'){delete S.db[k];Object.keys(S.q).forEach(q=>S.q[q]=S.q[q].filter(l=>l!==k))}});
+  for(const c of list){if(c==='!OUT'){S.on=false;continue}if(c.startsWith('!AGE')){ageTickets(+c.slice(5));continue}const r=run(typeof c==='function'?c():c);const b=r.find(x=>x.err);if(b)return b}
+  S.mloc=S.p.loc;return null;
+}
+/* knowledge questions: [EN question, AR question, [answers EN], [answers AR]]; the first answer is correct */
+const KNOW=[
+['What does HK mean next to a flight?','ماذا تعني HK بجانب الرحلة؟',['Confirmed','Waitlisted','Cancelled','Ticketed'],['مؤكدة','على قائمة الانتظار','ملغاة','صدرت تذكرتها']],
+['What does HL mean next to a flight?','ماذا تعني HL بجانب الرحلة؟',['Waitlisted','Confirmed','Flown','Refunded'],['على قائمة الانتظار','مؤكدة','تم السفر','مستردة']],
+['A couple travels with a child and an infant on the lap. How many seats do you sell?','زوجان معهما طفل ورضيع على الحضن. كم مقعدًا تبيع؟',['3','4','2','1'],['3','4','2','1']],
+['Coupon status V means…','حالة الكوبون V تعني…',['Void','Valid','Verified','Voucher'],['ملغاة VOID','صالحة','تم التحقق','قسيمة']],
+['Coupon status E means…','حالة الكوبون E تعني…',['Exchanged (reissued)','Expired','Emergency','Electronic'],['مستبدلة (أعيد إصدارها)','منتهية','طارئة','إلكترونية']],
+['Coupon status O means…','حالة الكوبون O تعني…',['Open for use','Offloaded','Old ticket','Overbooked'],['مفتوحة للاستخدام','أُنزل المسافر','تذكرة قديمة','حجز زائد']],
+['A ticket was issued yesterday. What can you no longer do?','صدرت التذكرة أمس. ما الذي لم يعد ممكنًا؟',['Void it','Refund it','Reissue it','Display it'],['إلغاؤها VOID','استردادها','إعادة إصدارها','عرضها']],
+['What is a TST?','ما هو TST؟',['The stored fare used to issue the ticket','The seat map','The passenger’s contact','A queue number'],['السعر المحفوظ الذي تصدر به التذكرة','خريطة المقاعد','وسيلة اتصال المسافر','رقم قائمة عمل']],
+['What is the difference between FXX and FXP?','ما الفرق بين FXX وFXP؟',['FXP stores the fare, FXX is information only','FXX stores the fare, FXP is information only','FXX is for children only','There is no difference'],['FXP يحفظ السعر وFXX للمعلومات فقط','FXX يحفظ السعر وFXP للمعلومات فقط','FXX للأطفال فقط','لا يوجد فرق']],
+['You void a ticket. What happens to the seat?','ألغيت التذكرة VOID. ماذا يحدث للمقعد؟',['It stays booked until you cancel the flight','It is released automatically','It moves to the waitlist','It is refunded'],['يبقى محجوزًا حتى تلغي الرحلة','يُلغى تلقائيًا','ينتقل إلى قائمة الانتظار','تُسترد قيمته']],
+['Which request does the airline have to answer?','أي طلب يجب أن ترد عليه شركة الطيران؟',['SR (SSR)','RM','RC','RIR'],['SR (SSR)','RM','RC','RIR']],
+['Which 5 things does a booking need before you save it?','ما الأشياء الخمسة التي يحتاجها الحجز قبل الحفظ؟',['Flights, names, contact, ticketing, received from','Names, passport, seat, meal, payment','Flights, fare, tax, commission, email','Names, visa, hotel, contact, remark'],['الرحلات، الأسماء، الاتصال، ترتيب الإصدار، من طلب','الأسماء، الجواز، المقعد، الوجبة، الدفع','الرحلات، السعر، الضريبة، العمولة، البريد','الأسماء، التأشيرة، الفندق، الاتصال، الملاحظة']],
+['Why cancel the flight before a refund?','لماذا تلغي الرحلة قبل الاسترداد؟',['So the airline doesn’t count a no-show','To get a higher fare','To print the ticket again','To change the name'],['حتى لا تحسبها الشركة تخلفًا عن السفر','للحصول على سعر أعلى','لإعادة طباعة التذكرة','لتغيير الاسم']],
+['A change fee collected separately from the ticket goes on an…','رسوم التغيير التي تُحصّل منفصلة عن التذكرة تصدر في…',['EMD','OSI','AN','SSR'],['EMD','OSI','AN','SSR']],
+['An infant is a passenger aged…','الرضيع هو المسافر الذي عمره…',['Under 2','Under 5','2 to 11','Under 12'],['أقل من سنتين','أقل من 5 سنوات','من سنتين إلى 11','أقل من 12 سنة']],
+['TKXL does what?','ماذا يفعل TKXL؟',['Cancels the booking if it isn’t ticketed in time','Issues the ticket at that time','Extends the ticket','Sends an email'],['يلغي الحجز إذا لم تصدر التذكرة في الموعد','يصدر التذكرة في ذلك الوقت','يمدد التذكرة','يرسل بريدًا']]
+];
+
+/* ---------- page ---------- */
+const T={
+title:['Amadeus Simulator','محاكي أماديوس'],home:['Adel’s Tools','أدوات عادل'],ref:['Amadeus Quick Reference','مرجع أماديوس السريع'],
+note:['Practice only. Flights, prices and tickets are invented, and nothing is sent to an airline. Real Amadeus screens and airline rules can differ.','للتدريب فقط. الرحلات والأسعار والتذاكر غير حقيقية، ولا يُرسل شيء إلى شركات الطيران. شاشات أماديوس الحقيقية وشروط الشركات قد تختلف.'],
+lessons:['Lessons','الدروس'],missions:['Missions','المهام'],quiz:['Quiz','الاختبار'],cmds:['Commands','الأوامر'],
+clear:['Clear screen','مسح الشاشة'],reset:['Delete practice bookings','حذف حجوزات التدريب'],send:['Enter','إدخال'],ph:['Type an entry, such as HE AN','اكتب أمرًا، مثل HE AN'],
+lint:['Follow a lesson step by step. Press a black entry to place it in the terminal, then press Enter.','اتبع الدرس خطوة بخطوة. اضغط على الأمر الأسود لوضعه في الشاشة، ثم اضغط إدخال.'],
+mint:['A customer asks, and you do the whole job without steps. The simulator checks the result.','عميل يطلب وأنت تنفذ العمل كاملًا بدون خطوات. المحاكي يتأكد من النتيجة.'],
+done:['Done','تم'],all:['All lessons','كل الدروس'],allm:['All missions','كل المهام'],again:['Start again','ابدأ من جديد'],next:['Next lesson','الدرس التالي'],nextm:['Next mission','المهمة التالية'],ldone:['Lesson complete.','أكملت الدرس.'],mdone:['Mission complete. The booking is correct.','أنجزت المهمة. الحجز صحيح.'],hint:['Show a hint','أظهر تلميحًا'],
+ready:['A practice booking is open for this exercise.','يوجد حجز تدريبي مفتوح لهذا التمرين.'],empty:['Ready. Start with the first step.','جاهز. ابدأ بالخطوة الأولى.'],emptym:['Ready. The screen is empty, so build the booking yourself.','جاهز. الشاشة فارغة، فابنِ الحجز بنفسك.'],
+qint:['10 questions, different every time: the entries and what they mean.','10 أسئلة تختلف كل مرة: الأوامر ومعانيها.'],qstart:['Start the quiz','ابدأ الاختبار'],best:['Best score','أفضل نتيجة'],q:['Question','سؤال'],of:['of','من'],st:['Step','الخطوة'],qnext:['Next question','السؤال التالي'],qend:['See the result','عرض النتيجة'],score:['Your score','نتيجتك'],good:['Correct.','صحيح.'],bad:['The answer is:','الإجابة هي:'],rev:['Review these','راجع هذه'],which:['Which entry does this?','أي أمر يفعل هذا؟'],what:['What does this entry do?','ماذا يفعل هذا الأمر؟'],
+find:['Search entries','ابحث في الأوامر'],none:['No entry matches. Try another word.','لا يوجد أمر مطابق. جرّب كلمة أخرى.'],cint:['Press an entry to place it in the terminal. Line and ticket numbers are examples, so use your own.','اضغط على الأمر لوضعه في الشاشة. أرقام الأسطر والتذاكر أمثلة، فاستخدم أرقامك.'],
+more:['Another simulator, in Arabic:','محاكي آخر بالعربية:'],pm:['paymisr.com (opens its own site)','paymisr.com (يفتح في موقعه)'],
+sure:['Delete all practice bookings and tickets? Your finished lessons stay.','هل تريد حذف كل حجوزات وتذاكر التدريب؟ تبقى الدروس المكتملة.'],wiped:['Practice bookings deleted.','تم حذف حجوزات التدريب.'],
+free:['No booking open','لا يوجد حجز مفتوح'],uns:['not saved','غير محفوظ'],book:['Booking','حجز'],out:['Signed out','خارج النظام'],hello:['Welcome, Adel. Choose a lesson, or type an entry below.','أهلًا عادل. اختر درسًا، أو اكتب أمرًا في الأسفل.'],sfail:['The exercise could not be prepared. Press Start again.','تعذر تجهيز التمرين. اضغط ابدأ من جديد.']};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let L=0;try{L=localStorage.getItem('adel-tools-lang')==='ar'?1:0}catch(e){}
+const t=k=>T[k][L],prog=Object.assign({l:{},m:{},best:null},get('adel-amadeus-sim-progress',{}));
+let tab='lessons',cur=null,mis=null,quiz=null,hist=[],hi=0;
+const stash=get('adel-amadeus-sim-data',null);if(stash&&stash.p&&stash.db&&stash.tk)S=Object.assign(fresh(),stash);
+const ex=c=>typeof c==='function'?c():c;
+const cmdB=c=>`<button class="cmd" dir="ltr" data-c="${esc(c)}">${esc(c)}</button>`;
+
+function print(r){
+  const o=$('out');r.forEach(x=>{o.insertAdjacentHTML('beforeend',`<pre class="in">&gt; ${esc(x.cmd)}</pre>`+(x.err?`<pre class="er">${esc(x.text)}</pre>`:`<pre>${esc(x.text)}</pre>`));if(x.err)coach(ERR[x.err][L+1])});
+  while(o.children.length>160)o.firstElementChild.remove();down();
+}
+function coach(s){$('out').insertAdjacentHTML('beforeend',`<div class="coach" dir="${L?'rtl':'ltr'}">${esc(s)}</div>`);down()}
+const down=()=>{const o=$('out');o.scrollTop=o.scrollHeight;o.scrollLeft=0};
+function status(){$('stat').textContent=!S.on?t('out'):!has(S.p)?t('free'):`${t('book')} ${S.p.loc||''}${S.dirty?` (${t('uns')})`:''}`}
+function enter(line){
+  if(!line.trim())return;hist.push(line);hi=hist.length;const r=run(line);print(r);put('adel-amadeus-sim-data',S);status();
+  if(cur){const st=cur.L.s[cur.i],e=r.some(x=>x.err);if(st&&!e&&r.some(x=>st[3].test(x.cmd))){cur.i++;if(cur.i===cur.L.s.length){prog.l[cur.L.id]=1;put('adel-amadeus-sim-progress',prog)}if(tab==='lessons')follow()}else if(tab==='lessons')follow()}
+  if(mis&&!mis.done){let ok=false;try{ok=mis.M.ok()}catch(e){}if(ok){mis.done=true;prog.m[mis.M.id]=1;put('adel-amadeus-sim-progress',prog);coach(t('mdone'));if(tab==='missions')draw()}}
+}
+function begin(setup,blankMsg){$('out').innerHTML='';const b=prepare(setup);if(b)coach(t('sfail'));else{if(has(S.p))print([{cmd:'RT',text:show()}]);else if(S.av)print([{cmd:setup[0],text:avShow()}]);coach(t(has(S.p)?'ready':blankMsg))}put('adel-amadeus-sim-data',S);status()}
+function follow(){const y=$('panel').scrollTop;draw();const p=$('panel');p.scrollTop=y;const e=p.querySelector('.step.now')||p.querySelector('.btns');if(e&&innerWidth>860){const a=e.getBoundingClientRect(),b=p.getBoundingClientRect();if(a.bottom>b.bottom-60)p.scrollTop+=a.bottom-b.bottom+90;else if(a.top<b.top)p.scrollTop+=a.top-b.top-20}}
+function fill(c){$('in').value=c;$('in').focus()}
+
+function draw(){
+  document.documentElement.lang=L?'ar':'en';document.body.dir=L?'rtl':'ltr';document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-l]').forEach(b=>{const on=(b.dataset.l==='ar')===!!L;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('in').placeholder=t('ph');$('in').setAttribute('aria-label',t('ph'));
+  $('tabs').innerHTML=['lessons','missions','quiz','cmds'].map(k=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${t(k)}</button>`).join('');
+  $('panel').innerHTML={lessons:vLessons,missions:vMissions,quiz:vQuiz,cmds:vCmds}[tab]();status();
+  if(tab==='cmds')$('find').oninput=e=>{$('list').innerHTML=list(e.target.value)};
+}
+const rows=(a,p,k)=>a.map((x,i)=>`<button class="row" data-${k}="${i}"><span class="n">${i+1}</span><span>${esc(x.t[L])}</span>${p[x.id]?`<span class="d">${t('done')}</span>`:''}</button>`).join('');
+function vLessons(){
+  if(!cur)return`<p class="muted">${t('lint')}</p>${rows(LESSONS,prog.l,'les')}<h3>${t('more')}</h3><a href="https://paymisr.com/articles/amadeus/" target="_blank" rel="noopener">${t('pm')}</a>`;
+  const{L:A,i}=cur,n=LESSONS.indexOf(A);
+  return`<h2>${n+1}. ${esc(A.t[L])}</h2><p class="muted">${t('st')} ${Math.min(i+1,A.s.length)} ${t('of')} ${A.s.length}</p>`+A.s.map((s,j)=>`<div class="step ${j===i?'now':j<i?'done':''}">${j<i?`<div class="st">${t('done')}</div>`:''}<div>${esc(s[L+1])}</div>${j===i||typeof s[0]!=='function'?cmdB(ex(s[0])):''}</div>`).join('')+(i>=A.s.length?`<div class="win" role="status">${t('ldone')}</div>`:'')+`<div class="btns">${i>=A.s.length&&LESSONS[n+1]?`<button class="btn" data-les="${n+1}">${t('next')}</button>`:''}<button class="btn alt" data-les="${n}">${t('again')}</button><button class="btn alt" data-back>${t('all')}</button></div>`;
+}
+function vMissions(){
+  if(!mis)return`<p class="muted">${t('mint')}</p>${rows(MISSIONS,prog.m,'mis')}`;const M=mis.M,n=MISSIONS.indexOf(M);
+  return`<h2>${n+1}. ${esc(M.t[L])}</h2><p>${esc(M.d[L])}</p>${mis.hint?`<div class="hint">${esc(M.h[L])}</div>`:''}${mis.done?`<div class="win" role="status">${t('mdone')}</div>`:''}<div class="btns">${mis.done&&MISSIONS[n+1]?`<button class="btn" data-mis="${n+1}">${t('nextm')}</button>`:''}${!mis.hint&&!mis.done?`<button class="btn" data-hint>${t('hint')}</button>`:''}<button class="btn alt" data-mis="${n}">${t('again')}</button><button class="btn alt" data-back>${t('allm')}</button></div>`;
+}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function newQuiz(){
+  const qs=shuf(KNOW).slice(0,4).map(k=>({h:[k[0],k[1]],o:shuf([0,1,2,3]).map(i=>({x:[k[2][i],k[3][i]],ok:!i}))}));
+  shuf(CMDS).slice(0,6).forEach((c,i)=>{const same=shuf(CMDS.filter(x=>x!==c&&x[3]===c[3])),oth=shuf(CMDS.filter(x=>x[3]!==c[3])),o=shuf([c,...same.concat(oth).slice(0,3)]);
+    qs.push(i%2?{w:'what',code:c[0],o:o.map(x=>({x:[x[1],x[2]],ok:x===c}))}:{w:'which',h:[c[1],c[2]],o:o.map(x=>({x:[x[0],x[0]],code:1,ok:x===c}))})});
+  quiz={qs:shuf(qs),i:0,s:0,pick:null,miss:[]};
+}
+const ansT=o=>o.code?`<code>${esc(o.x[L])}</code>`:esc(o.x[L]);
+function vQuiz(){
+  if(!quiz)return`<p>${t('qint')}</p>${prog.best!==null?`<p class="muted">${t('best')}: ${prog.best}/10</p>`:''}<button class="btn" data-qs>${t('qstart')}</button>`;
+  const head=q=>(q.w?`<p class="muted">${t(q.w)}</p>`:'')+(q.code?`<h2><code>${esc(q.code)}</code></h2>`:`<h2>${esc(q.h[L])}</h2>`);
+  if(quiz.i>=quiz.qs.length)return`<h2>${t('score')}: ${quiz.s}/10</h2><p class="muted">${t('best')}: ${prog.best}/10</p>${quiz.miss.length?`<h3>${t('rev')}</h3>`+quiz.miss.map(q=>`<div class="step">${q.code?`<code>${esc(q.code)}</code>`:esc(q.h[L])}<br><strong>${ansT(q.o.find(o=>o.ok))}</strong></div>`).join(''):''}<div class="btns"><button class="btn" data-qs>${t('again')}</button></div>`;
+  const q=quiz.qs[quiz.i],p=quiz.pick;
+  return`<p class="muted">${t('q')} ${quiz.i+1} ${t('of')} 10</p>${head(q)}<div style="margin-top:12px">${q.o.map((o,i)=>`<button class="ans ${p===null?'':o.ok?'good':i===p?'wrong':''}" data-a="${i}" ${p===null?'':'disabled'}>${ansT(o)}</button>`).join('')}</div>${p===null?'':`<p role="status">${q.o[p].ok?t('good'):`${t('bad')} <strong>${ansT(q.o.find(o=>o.ok))}</strong>`}</p><button class="btn" data-qn>${quiz.i===9?t('qend'):t('qnext')}</button>`}`;
+}
+function list(f){f=f.trim().toUpperCase();const r=CMDS.filter(c=>!f||c.slice(0,3).join(' ').toUpperCase().includes(f));if(!r.length)return`<p>${t('none')}</p>`;return Object.entries(GRP).map(([g,n])=>{const a=r.filter(c=>c[3]===g);return a.length?`<h3>${esc(n[L])}</h3>`+a.map(c=>`<div class="ce">${cmdB(c[0])}<div>${esc(c[L+1])}</div></div>`).join(''):''}).join('')}
+const vCmds=()=>`<p class="muted">${t('cint')}</p><input id="find" type="search" placeholder="${t('find')}" aria-label="${t('find')}"><div id="list">${list('')}</div>`;
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.c!==undefined)fill(d.c);
+  else if(d.l){L=d.l==='ar'?1:0;try{localStorage.setItem('adel-tools-lang',d.l)}catch(x){}draw()}
+  else if(d.tab){tab=d.tab;draw();document.querySelector(`[data-tab=${tab}]`).focus()}
+  else if(d.les!==undefined){mis=null;cur={L:LESSONS[d.les],i:0};begin(cur.L.setup,'empty');draw();$('panel').scrollTop=0}
+  else if(d.mis!==undefined){cur=null;mis={M:MISSIONS[d.mis]};begin(mis.M.setup,'emptym');draw();$('panel').scrollTop=0}
+  else if(d.back!==undefined){if(tab==='lessons')cur=null;else mis=null;draw()}
+  else if(d.hint!==undefined){mis.hint=true;draw()}
+  else if(d.qs!==undefined){newQuiz();draw()}
+  else if(d.a!==undefined){const q=quiz.qs[quiz.i];quiz.pick=+d.a;if(q.o[d.a].ok)quiz.s++;else quiz.miss.push(q);draw();document.querySelector('[data-qn]').focus()}
+  else if(d.qn!==undefined){quiz.i++;quiz.pick=null;if(quiz.i===10){prog.best=Math.max(prog.best||0,quiz.s);put('adel-amadeus-sim-progress',prog)}draw()}
+});
+$('f').onsubmit=e=>{e.preventDefault();const v=$('in').value;$('in').value='';enter(v)};
+$('in').onkeydown=e=>{if(e.key==='ArrowUp'&&hi>0){e.preventDefault();$('in').value=hist[--hi]}else if(e.key==='ArrowDown'&&hi<hist.length){e.preventDefault();$('in').value=hist[++hi]||''}};
+$('cls').onclick=()=>{$('out').innerHTML='';$('in').focus()};
+$('rst').onclick=()=>{if(!confirm(t('sure')))return;S=fresh();cur=mis=null;$('out').innerHTML='';put('adel-amadeus-sim-data',S);coach(t('wiped'));draw()};
+draw();coach(t('hello'));
+</script>
+</body>
+</html>
