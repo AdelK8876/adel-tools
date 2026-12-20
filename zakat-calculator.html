@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة الزكاة</title>
+<meta name="description" content="احسب زكاة الذهب أو الفضة أو المال، واعرف قيمة النصاب اليوم.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/cairo@5/index.css">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#12302b;--soft:#55706a;--line:#cfdcd8;--deep:#0f4a40;--gold:#b98a1d;--gold-bg:#fbf1d6;--silver-bg:#e6ebef;--warn:#8a4b08;--warn-bg:#fff3df}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.75 "Cairo Variable",Cairo,Tahoma,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:34px;line-height:1.3;margin:0;font-weight:800}
+h2{font-size:19px;margin:0 0 12px;font-weight:700}
+p{margin:0 0 12px}
+.lead{color:var(--soft);margin:4px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid>*{min-width:0}
+.nisab{border-radius:10px;padding:14px 16px}
+.nisab.g{background:var(--gold-bg)}.nisab.s{background:var(--silver-bg)}
+.nisab b{display:block;font-size:27px;line-height:1.4;font-weight:800;overflow-wrap:anywhere}
+.nisab small,.hint{color:var(--soft);font-size:14px}
+label{display:block;font-size:15px;font-weight:600;margin-bottom:4px}
+input,select{width:100%;min-height:50px;padding:8px 12px;border:1px solid #9db3ad;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+:is(input,select,button,a,summary):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bar h2{margin:0}.bar select{width:auto;min-height:44px}
+button{min-height:46px;padding:8px 18px;border:1px solid var(--deep);border-radius:9px;background:#fff;color:var(--deep);font:inherit;font-weight:700;cursor:pointer}
+button.main{background:var(--deep);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--soft)}
+.status button{min-height:40px;padding:4px 14px}
+.status.old{background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:9px}
+#amountBox{margin-top:14px}
+.err{color:#a32020;font-size:14px;margin-top:4px}
+.result{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.verdict{font-weight:700;margin-bottom:2px}
+.due{font-size:38px;font-weight:800;line-height:1.35;color:var(--deep);overflow-wrap:anywhere}
+.scale{position:relative;height:14px;border-radius:7px;background:#dfe8e5;margin:18px 0 6px;overflow:hidden}
+.scale i{position:absolute;inset:0 0 0 auto;width:0;background:var(--gold);transition:width .25s}
+.scale.ok i{background:var(--deep)}
+.scale u{position:absolute;top:0;bottom:0;right:50%;width:3px;background:var(--ink)}
+.scale.ok u{background:#f3dc9a}
+.mark{text-align:center;font-size:14px;color:var(--soft);margin-bottom:12px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:16px}
+dt{color:var(--soft)}dd{margin:0;font-weight:600}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details[open] summary{margin-bottom:10px}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:9px;padding:10px 14px;margin:0}
+a{color:var(--deep)}
+[hidden]{display:none!important}
+@media(max-width:520px){.grid{grid-template-columns:1fr}h1{font-size:29px}.due{font-size:31px}.actions button{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.scale i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p class="hint"><a href="index.html">العودة إلى أدوات عادل</a></p>
+<h1>حاسبة الزكاة</h1>
+<p class="lead">احسب زكاة الذهب أو الفضة أو المال، واعرف قيمة النصاب اليوم.</p>
+
+<section class="card">
+  <div class="bar"><h2>نصاب الزكاة اليوم</h2><select id="cur" aria-label="العملة"></select></div>
+  <div class="grid">
+    <div class="nisab g">نصاب الذهب والمال<b id="nG">…</b><small>85 جرامًا من عيار 21 × <span id="pG"></span></small></div>
+    <div class="nisab s">نصاب الفضة<b id="nS">…</b><small>595 جرامًا من الفضة 999 × <span id="pS"></span></small></div>
+  </div>
+  <div class="status" id="status"><span id="stText" role="status">جارٍ تحميل الأسعار…</span><button id="refresh" type="button">تحديث الأسعار</button></div>
+</section>
+
+<section class="card">
+  <div class="grid">
+    <div><label for="type">النوع</label><select id="type"><option value="gold">زكاة الذهب</option><option value="silver">زكاة الفضة</option><option value="cash">زكاة المال</option></select></div>
+    <div id="karatBox"><label for="karat">العيار</label><select id="karat"></select></div>
+  </div>
+  <div id="amountBox"><label for="amount" id="amountLabel">الوزن بالجرام</label><input id="amount" inputmode="decimal" autocomplete="off" aria-describedby="err"><div class="err" id="err" role="alert"></div></div>
+
+  <div class="result" id="result" hidden>
+    <div aria-live="polite"><p class="verdict" id="verdict"></p><div class="due" id="due"></div></div>
+    <div class="scale" id="scale" aria-hidden="true"><i></i><u></u></div>
+    <div class="mark">حد النصاب</div>
+    <dl id="rows"></dl>
+  </div>
+  <div class="actions">
+    <button class="main" id="wa" type="button" disabled>مشاركة على واتساب</button>
+    <button id="copy" type="button" disabled>نسخ</button>
+    <button id="img" type="button" disabled>مشاركة كصورة</button>
+  </div>
+</section>
+
+<details class="card">
+  <summary>استخدام سعر السوق المحلي</summary>
+  <p class="hint">الأسعار هنا محسوبة من السعر العالمي، وقد يختلف عنها سعر الصاغة في بلدك. اكتب السعر المحلي للجرام بالعملة المختارة ليُستخدم في الحساب.</p>
+  <div class="grid">
+    <div><label for="mG">جرام الذهب عيار 21</label><input id="mG" inputmode="decimal" autocomplete="off"></div>
+    <div><label for="mS">جرام الفضة 999</label><input id="mS" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <div class="actions"><button id="clearM" type="button">الرجوع إلى السعر العالمي</button></div>
+</details>
+
+<section class="card">
+  <h2>كيف تُحسب؟</h2>
+  <p><strong>الذهب:</strong> يُحوَّل الوزن إلى ما يعادله من عيار 21 (الوزن × العيار ÷ 21)، ثم يُقارن بـ85 جرامًا.</p>
+  <p><strong>الفضة:</strong> يُحوَّل الوزن إلى ما يعادله من الفضة 999، ثم يُقارن بـ595 جرامًا.</p>
+  <p><strong>المال:</strong> يُقارن المبلغ بقيمة 85 جرامًا من الذهب عيار 21.</p>
+  <p>إذا بلغ ما تملكه النصاب ومرّ عليه عام هجري كامل، فالزكاة ربع العشر، أي 2.5% من المبلغ أو الوزن كله.</p>
+  <p>الحلي المستعمل للزينة والديون لها أحكام خاصة، فاسأل دار الإفتاء قبل إخراج الزكاة.</p>
+  <p class="note">هذه الحاسبة أداة للتقدير وليست فتوى.</p>
+</section>
+
+<p class="hint">نصاب المال ونسبة الزكاة: <a href="https://www.dar-alifta.org/ar/Fatwa/Details/11653/%D9%85%D9%82%D8%AF%D8%A7%D8%B1-%D9%86%D8%B5%D8%A7%D8%A8-%D8%B2%D9%83%D8%A7%D8%A9-%D8%A7%D9%84%D9%85%D8%A7%D9%84" target="_blank" rel="noopener">فتوى دار الإفتاء المصرية رقم 2279</a>. أسعار الأونصة: <a href="https://gold-api.com" target="_blank" rel="noopener">Gold-API</a>. أسعار الصرف: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>. الأسعار لا تشمل المصنعية والدمغة.</p>
+</main>
+
+<script>
+const OZ = 31.1034768, RATE = 0.025, NISAB_G = 85, NISAB_S = 595;
+const CUR = {EGP:['جنيه مصري',0],LBP:['ليرة لبنانية',0],USD:['دولار أمريكي',2],EUR:['يورو',2],SAR:['ريال سعودي',2],AED:['درهم إماراتي',2],KWD:['دينار كويتي',3],QAR:['ريال قطري',2],JOD:['دينار أردني',3]};
+const KARATS = {gold:[[24,'عيار 24'],[22,'عيار 22'],[21,'عيار 21'],[18,'عيار 18'],[14,'عيار 14']],silver:[[999,'فضة 999'],[925,'فضة 925'],[900,'فضة 900'],[800,'فضة 800']]};
+// أسعار احتياطية تُستخدم فقط عند تعذر الاتصال وعدم وجود أسعار محفوظة
+const SEED = /*SEED*/{"xau": 3657.75, "xag": 42.906502, "rates": {"EGP": 54.146039, "LBP": 89500, "USD": 1, "EUR": 0.935605, "SAR": 3.75, "AED": 3.6725, "KWD": 0.312285, "QAR": 3.64, "JOD": 0.709}, "at": 1797788964679};
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){try{const v=localStorage.getItem('adel-zakat-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('adel-zakat-'+k,JSON.stringify(v))}catch(e){}}
+};
+let prices = store.get('prices',null) || SEED, live = false, loading = false;
+let manual = store.get('manual',{}), cur = store.get('currency','EGP'), last = null;
+if(!CUR[cur]) cur = 'EGP';
+
+// يقبل الأرقام العربية والفواصل. يرجع NaN إذا كان الإدخال غير صالح و null إذا كان فارغًا
+function parseNum(s){
+  s = s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[٬،\s]/g,',');
+  if(!s) return null;
+  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g,'');
+  else if(/^\d+,\d{1,2}$/.test(s)) s = s.replace(',','.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+const num = (n,d) => n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d});
+const money = n => num(n,CUR[cur][1])+' '+CUR[cur][0];
+const grams = n => num(n,3)+' جرام';
+
+function gramPrices(){
+  const m = manual[cur]||{}, r = prices && prices.rates[cur];
+  return {g: m.g || (r ? prices.xau/OZ*21/24*r : null), s: m.s || (r ? prices.xag/OZ*r : null), manual: !!(m.g||m.s)};
+}
+
+function compute(){
+  const type = $('type').value, v = parseNum($('amount').value), p = gramPrices();
+  if(v===null) return null;
+  if(!(v>0)) return {error:'اكتب رقمًا أكبر من صفر، مثل 100 أو 12.5'};
+  if(type==='cash'){
+    if(!p.g) return {error:'لا توجد أسعار. حدّث الأسعار أو اكتب سعر السوق المحلي.'};
+    const n = NISAB_G*p.g;
+    return {type,ok:v>=n,ratio:v/n,due:v*RATE,dueText:money(v*RATE),title:'زكاة المال',
+      rows:[['المبلغ',money(v)],['النصاب',money(n)]],short:money(n-v)};
+  }
+  const k = Number($('karat').value), base = type==='gold'?21:999, n = type==='gold'?NISAB_G:NISAB_S;
+  const eq = v*k/base, price = type==='gold'?p.g:p.s, name = type==='gold'?'عيار 21':'فضة 999';
+  const label = $('karat').selectedOptions[0].textContent;
+  const rows = [['الوزن',grams(v)+' ('+label+')']];
+  if(k!==base) rows.push(['ما يعادله من '+name,grams(eq)]);
+  rows.push(['النصاب',n+' جرامًا ('+name+')']);
+  if(price) rows.push(['القيمة',money(eq*price)]);
+  const ok = eq>=n-1e-9;
+  if(ok) rows.push(['الزكاة وزنًا',grams(v*RATE)+' ('+label+')']);
+  return {type,ok,ratio:eq/n,dueText:price?money(eq*price*RATE):grams(v*RATE),title:type==='gold'?'زكاة الذهب':'زكاة الفضة',rows,short:grams(n-eq)+' ('+name+')'};
+}
+
+function render(){
+  const p = gramPrices();
+  $('nG').textContent = p.g?money(p.g*NISAB_G):'—';
+  $('nS').textContent = p.s?money(p.s*NISAB_S):'—';
+  const unit = n => n?num(n,Math.max(CUR[cur][1],cur==='LBP'?0:2)):'—';
+  $('pG').textContent = unit(p.g); $('pS').textContent = unit(p.s);
+
+  const st = $('status'), when = prices && new Date(prices.at).toLocaleString('ar-EG-u-nu-latn',{dateStyle:'medium',timeStyle:'short'});
+  st.classList.toggle('old',!live && !loading);
+  $('stText').textContent = (loading?'جارٍ تحديث الأسعار…':live?'آخر تحديث: '+when:prices?'تعذر التحديث. الأسعار المعروضة بتاريخ '+when:'تعذر تحميل الأسعار. حاول مرة أخرى أو اكتب سعر السوق المحلي.')+(p.manual?' (مع سعر محلي أدخلته)':'');
+  $('refresh').disabled = loading;
+
+  last = compute();
+  const good = last && !last.error;
+  $('err').textContent = last&&last.error||'';
+  $('amount').setAttribute('aria-invalid',!!(last&&last.error));
+  $('result').hidden = !good;
+  ['wa','copy','img'].forEach(i=>$(i).disabled=!good);
+  if(!good) return;
+  $('verdict').textContent = last.ok?'بلغ النصاب. الزكاة الواجبة إذا مرّ عليه عام هجري كامل:':'لم يبلغ النصاب، فلا زكاة عليه. الباقي حتى النصاب:';
+  $('due').textContent = last.ok?last.dueText:last.short;
+  $('scale').classList.toggle('ok',last.ok);
+  $('scale').firstElementChild.style.width = Math.min(100,last.ratio*50)+'%';
+  $('rows').replaceChildren(...last.rows.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}));
+}
+
+function setType(){
+  const t = $('type').value;
+  $('karatBox').hidden = t==='cash';
+  if(t!=='cash') $('karat').innerHTML = KARATS[t].map(([v,l])=>`<option value="${v}"${v===21?' selected':''}>${l}</option>`).join('');
+  labels();
+}
+function labels(){
+  const cash = $('type').value==='cash';
+  $('amountLabel').textContent = cash?'المبلغ ('+CUR[cur][0]+')':'الوزن بالجرام';
+  $('amount').placeholder = cash?'مثال: 500,000':'مثال: 100';
+}
+function fillManual(){const m=manual[cur]||{};$('mG').value=m.g||'';$('mS').value=m.s||''}
+
+async function load(){
+  if(loading) return;
+  loading = true; render();
+  const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(),12000);
+  const j = async u => {const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw Error(r.status);return r.json()};
+  try{
+    const [g,s,fx] = await Promise.all([j('https://api.gold-api.com/price/XAU'),j('https://api.gold-api.com/price/XAG'),j('https://open.er-api.com/v6/latest/USD')]);
+    if(!(g.price>0&&s.price>0&&fx.rates&&fx.rates.EGP>0)) throw Error('bad data');
+    const rates = {}; for(const c in CUR) rates[c]=fx.rates[c];
+    prices = {xau:g.price,xag:s.price,rates,at:Date.now()}; live = true; store.set('prices',prices);
+  }catch(e){live=false}
+  clearTimeout(timer); loading = false; render();
+}
+
+function shareText(){
+  const l = last;
+  return ['حاسبة الزكاة: '+l.title,...l.rows.map(r=>r.join(': ')),l.ok?'الزكاة الواجبة (2.5%) إذا مرّ عام هجري كامل: '+l.dueText:'لم يبلغ النصاب. الباقي حتى النصاب: '+l.short,'الحساب تقديري وليس فتوى.'].join('\n');
+}
+function flash(b,t){const o=b.dataset.t||(b.dataset.t=b.textContent);b.textContent=t;setTimeout(()=>b.textContent=o,1800)}
+
+async function makeImage(){
+  const F = '"Cairo Variable",Cairo,Tahoma,Arial,sans-serif';
+  try{await Promise.all([document.fonts.load('800 60px "Cairo Variable"','حاسبة 1'),document.fonts.load('600 40px "Cairo Variable"','حاسبة 1')])}catch(e){}
+  const W=1080,H=640+last.rows.length*76,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.direction='rtl';
+  const t=(s,px,y,w,col,al,size,max)=>{x.textAlign=al;x.fillStyle=col;do{x.font=w+' '+size+'px '+F}while(x.measureText(s).width>max&&(size-=2)>18);x.fillText(s,px,y)};
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0f4a40';x.fillRect(0,0,W,170);
+  t('حاسبة الزكاة',1010,108,800,'#fff','right',60,560);t(last.title,70,108,600,'#f3dc9a','left',42,380);
+  t(last.ok?'الزكاة الواجبة إذا مرّ عام هجري كامل':'لم يبلغ النصاب. الباقي حتى النصاب',1010,260,600,'#55706a','right',38,940);
+  t(last.ok?last.dueText:last.short,1010,360,800,'#0f4a40','right',76,940);
+  let y=470;
+  for(const [a,b] of last.rows){x.fillStyle='#cfdcd8';x.fillRect(70,y-50,940,2);t(a,1010,y,400,'#55706a','right',34,400);t(b,70,y,600,'#12302b','left',34,520);y+=76}
+  t('الحساب تقديري وليس فتوى. '+new Date().toLocaleDateString('ar-EG-u-nu-latn',{dateStyle:'long'}),1010,H-60,400,'#8a4b08','right',30,940);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+
+$('cur').innerHTML = Object.entries(CUR).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('cur').value = cur;
+$('cur').onchange = e=>{cur=e.target.value;store.set('currency',cur);labels();fillManual();render()};
+$('type').onchange = ()=>{$('amount').value='';setType();render()};
+$('karat').onchange = render;
+$('amount').oninput = render;
+$('refresh').onclick = load;
+for(const [id,k] of [['mG','g'],['mS','s']]) $(id).oninput = e=>{
+  const v=parseNum(e.target.value),bad=v!==null&&!(v>0);
+  e.target.setAttribute('aria-invalid',bad); e.target.style.borderColor=bad?'#a32020':'';
+  const m={...(manual[cur]||{})}; if(v>0)m[k]=v; else delete m[k];
+  manual[cur]=m; store.set('manual',manual); render();
+};
+$('clearM').onclick = ()=>{delete manual[cur];store.set('manual',manual);fillManual();for(const i of ['mG','mS'])$(i).style.borderColor='';render()};
+$('wa').onclick = ()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank','noopener');
+$('copy').onclick = async e=>{
+  const b=e.currentTarget,s=shareText();
+  try{await navigator.clipboard.writeText(s);flash(b,'تم النسخ')}
+  catch(_){const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();flash(b,ok?'تم النسخ':'تعذر النسخ')}
+};
+$('img').onclick = async e=>{
+  const b=e.currentTarget,blob=await makeImage(),f=new File([blob],'zakat.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(err){if(err.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zakat.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);flash(b,'تم تنزيل الصورة');
+};
+setType(); fillManual(); load();
+</script>
+</body>
+</html>
